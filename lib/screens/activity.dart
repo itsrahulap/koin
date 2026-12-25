@@ -20,6 +20,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
   late var _range = widget.category == null && widget.account == null ? Range.month : Range.all;
   var _at = dateOnly(DateTime.now());
   var _income = false;
+  var _anyTime = false;
+  var _limit = 400;
   final _field = TextEditingController();
 
   @override
@@ -32,6 +34,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final today = dateOnly(DateTime.now());
     setState(() {
       _range = range;
+      _limit = 400;
       _at = range != Range.day && Span.of(range, 0, at, at).contains(today) ? today : at;
     });
   }
@@ -59,7 +62,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
     String heading(DateTime d) => byMonth ? '${monthNames[d.month - 1]} ${d.year}' : (d == today ? 'Today' : dayText(d));
     return [
       if (rows.isEmpty) Padding(padding: const EdgeInsets.all(32), child: Text('No entries', textAlign: TextAlign.center, style: TextStyle(color: s.mute))),
-      for (final row in rows.take(400))
+      for (final row in rows.take(_limit))
         if (row is DateTime)
           Padding(padding: const EdgeInsets.only(top: 18, bottom: 8), child: Text(heading(row), style: const TextStyle(fontWeight: FontWeight.w700)))
         else
@@ -67,7 +70,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
             if (widget.search) _remember();
             addEntry(context, existing: row);
           }),
-      if (rows.length > 400) Padding(padding: const EdgeInsets.all(16), child: Text('Pick a shorter period to see more.', textAlign: TextAlign.center, style: TextStyle(color: s.mute))),
+      if (rows.length > _limit) TextButton(onPressed: () => setState(() => _limit += 400), child: const Text('Show more')),
     ];
   }
 
@@ -76,8 +79,13 @@ class _ActivityScreenState extends State<ActivityScreen> {
   Widget _searchPage() {
     final s = context.skin, store = context.store;
     final query = _field.text.trim().toLowerCase();
-    final period = widget.span?.label ?? 'All time';
-    final shown = _scoped(store.txns).where((t) => (widget.span?.contains(t.date) ?? true) && (query.isEmpty || '${t.category} ${t.sub} ${t.note} ${store.account(t.accountId)?.label}'.toLowerCase().contains(query))).toList();
+    final span = _anyTime ? null : widget.span;
+    final period = span?.label ?? 'All time';
+    final number = query.replaceAll(RegExp(r'[,₹\s]'), '');
+    bool matches(Txn t) =>
+        '${t.category} ${t.sub} ${t.note} ${store.account(t.accountId)?.label} ${store.account(t.toAccountId)?.label ?? ''} ${t.kind.name}'.toLowerCase().contains(query) ||
+        (double.tryParse(number) != null && plain(t.amount).startsWith(number));
+    final shown = _scoped(store.txns).where((t) => (span?.contains(t.date) ?? true) && (query.isEmpty || matches(t))).toList();
     return Sheet(title: 'Search', children: [
       TextField(
         controller: _field,
@@ -87,6 +95,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
         onSubmitted: (_) => _remember(),
         decoration: InputDecoration(hintText: 'Search in $period', prefixIcon: const Icon(Icons.search_rounded)),
       ),
+      if (widget.span != null)
+        Padding(padding: const EdgeInsets.only(top: 10), child: Chips([widget.span!.label, 'All time'], selected: {_anyTime ? 1 : 0}, onPick: (i) => setState(() => _anyTime = i == 1))),
       if (query.isEmpty && store.searches.isNotEmpty) ...[
         Heading('Recent', more: 'Clear', onMore: () => guard(context, () => store.saveSearches([]))),
         Chips(store.searches, selected: const {}, onPick: (i) => setState(() => _field.text = store.searches[i])),
@@ -127,8 +137,8 @@ class _ActivityScreenState extends State<ActivityScreen> {
               child: DefaultTextStyle.merge(
                 style: TextStyle(color: income == _income ? onTint : s.onHero),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(label, style: const TextStyle(fontSize: 12)),
-                  SizedBox(height: 28, child: FittedBox(fit: BoxFit.scaleDown, child: Text(money(value), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)))),
+                  Text(income == _income ? '✓ $label' : label, style: const TextStyle(fontSize: 12)),
+                  SizedBox(height: tall(context, 28), child: FittedBox(fit: BoxFit.scaleDown, child: Text(money(value), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)))),
                 ]),
               ),
             ),

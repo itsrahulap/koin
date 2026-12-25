@@ -26,7 +26,7 @@ class BudgetsScreen extends StatelessWidget {
       final low = b.limit > 0 && used / b.limit > 0.8;
       return SizedBox(
         width: width,
-        height: 140,
+        height: tall(context, 140),
         child: Press((onPress) => ClipRRect(
               borderRadius: BorderRadius.circular(22),
               child: Material(
@@ -46,8 +46,8 @@ class BudgetsScreen extends StatelessWidget {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(b.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                           const Spacer(),
-                          SizedBox(height: 26, child: FittedBox(child: Text(money(left.abs()), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)))),
-                          Text(left < 0 ? 'over' : 'left', style: const TextStyle(fontSize: 12)),
+                          SizedBox(height: tall(context, 26), child: FittedBox(child: Text(money(left.abs()), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)))),
+                          Text(left < 0 ? 'over' : (low ? 'left · nearly used' : 'left'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
                         ]),
                       ),
                     ),
@@ -110,6 +110,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
   var _back = 0;
   var _view = 0;
   int? _picked;
+  var _limit = 200;
 
   @override
   Widget build(BuildContext context) {
@@ -199,7 +200,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
               Text('${chart.labels[picked]}  ·  ${money(chart.values[picked])}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
               LayoutBuilder(builder: (context, box) {
                 void pick(double x) => setState(() => _picked = ((x / box.maxWidth) * (chart.span - 1)).round().clamp(0, chart.values.length - 1));
-                return GestureDetector(
+                return Semantics(label: 'Budget chart, ${chart.labels[picked]} ${money(chart.values[picked])}', child: GestureDetector(
                   onTapDown: (d) => pick(d.localPosition.dx),
                   onHorizontalDragUpdate: (d) => pick(d.localPosition.dx),
                   child: SizedBox(
@@ -209,7 +210,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                       (t) => CustomPaint(size: Size(box.maxWidth, 130), painter: _Wave(chart.values, chart.forecast, chart.span, chart.line, picked, s.good, s.ink, s.soft, t)),
                     ),
                   ),
-                );
+                ));
               }),
             ]),
           ),
@@ -218,11 +219,12 @@ class _BudgetScreenState extends State<BudgetScreen> {
         Breakdown(parts, subs: subs),
         Heading('Transactions', more: counted.isEmpty ? null : '${counted.length}'),
         if (counted.isEmpty) Text('No transactions in this period.', style: TextStyle(color: s.mute)),
-        for (final (i, t) in counted.take(200).indexed) ...[
+        for (final (i, t) in counted.take(_limit).indexed) ...[
           if (i == 0 || dateOnly(t.date) != dateOnly(counted[i - 1].date))
             Padding(padding: const EdgeInsets.only(top: 8, bottom: 8), child: Text(dateOnly(t.date) == today ? 'Today' : dayText(t.date), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: s.mute))),
           txnItem(context, t, boxed: true, onTap: () => addEntry(context, existing: t)),
         ],
+        if (counted.length > _limit) TextButton(onPressed: () => setState(() => _limit += 200), child: const Text('Show more')),
       ],
     );
   }
@@ -389,12 +391,14 @@ class _BudgetFormState extends State<BudgetForm> {
               padding: EdgeInsets.only(left: indent),
               child: Row(children: [
                 Expanded(
-                  child: InkWell(
-                    onTap: onTap,
-                    child: Row(children: [
-                      Checkbox(value: value, tristate: true, onChanged: (_) => onTap()),
-                      Expanded(child: Text(label)),
-                    ]),
+                  child: MergeSemantics(
+                    child: InkWell(
+                      onTap: onTap,
+                      child: Row(children: [
+                        Checkbox(value: value, tristate: true, onChanged: (_) => onTap()),
+                        Expanded(child: Text(label)),
+                      ]),
+                    ),
                   ),
                 ),
                 ?trailing,

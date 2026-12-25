@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'models.dart';
 
-typedef KoshData = ({List<Account> accounts, List<Category> expense, List<Category> income, List<Budget> budgets, List<Txn> txns});
+typedef KoshData = ({List<Account> accounts, List<Category> expense, List<Category> income, List<Budget> budgets, List<Txn> txns, int skipped});
 
 int _colorIndex(Object? argb) {
   final v = (argb as int) & 0xFFFFFF;
@@ -76,10 +76,14 @@ KoshData readKosh(String source) {
     }
 
     final txns = <Txn>[];
+    var skipped = 0;
     for (final t in rows('transactions')) {
       final kind = TxnKind.values.byName((t['type'] as String).toLowerCase());
       final from = accounts[t['accountId']], to = accounts[t['toAccountId']];
-      if (from == null || (kind == TxnKind.transfer && to == null)) continue;
+      if (from == null || (kind == TxnKind.transfer && to == null)) {
+        skipped++;
+        continue;
+      }
       final category = categories[t['categoryId']]?.name ?? 'Other';
       txns.add(Txn(
           id: 'kosh-t${t['id']}',
@@ -93,7 +97,7 @@ KoshData readKosh(String source) {
           note: (t['note'] as String?) ?? '',
           salary: kind == TxnKind.income && category == 'Salary'));
     }
-    return (accounts: accounts.values.toList(), expense: expense, income: income, budgets: budgets, txns: txns);
+    return (accounts: accounts.values.toList(), expense: expense, income: income, budgets: budgets, txns: txns, skipped: skipped);
   } on FormatException {
     rethrow;
   } catch (_) {

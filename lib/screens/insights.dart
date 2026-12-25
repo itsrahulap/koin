@@ -56,7 +56,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final running = _range != Range.all && span.contains(today);
     final passed = running ? today.difference(span.start).inHours ~/ 24 + 1 : 0;
     final length = running ? span.last.difference(span.start).inHours ~/ 24 + 1 : 0;
-    final pace = running && passed > 0 ? total ~/ passed * length ~/ 100 * 100 : 0;
+    final steady = spends.where((t) => !t.id.startsWith('bill|') && !t.id.startsWith('rec|') && t.amount * 4 <= total).fold(0, (a, t) => a + t.amount);
+    final pace = running && passed >= (_range == Range.week ? 3 : 7) && steady > 0 ? (total + steady ~/ passed * (length - passed)) ~/ 100 * 100 : 0;
     const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
     Widget story(Color color, String title, String main, String foot, {Widget? extra, Color? ink}) => Padding(
@@ -155,6 +156,7 @@ class CategoryDetailScreen extends StatefulWidget {
 class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   var _view = 0;
   int? _pick;
+  var _limit = 400;
 
   @override
   Widget build(BuildContext context) {
@@ -210,7 +212,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
 
     return Sheet(
       title: name,
-      bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Add spend', onTap: () => addEntry(context))),
+      bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Add spend', onTap: () => addEntry(context, category: name))),
       children: [
         Text(period.label, style: TextStyle(color: s.mute)),
         const SizedBox(height: 16),
@@ -239,17 +241,17 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
               _pick = null;
             })),
         const SizedBox(height: 8),
-        line(yearly ? 'Average year' : 'Average month', money(values.fold(0, (a, v) => a + v) ~/ values.length ~/ 100 * 100)),
+        line(yearly ? 'Average year' : 'Average month', money(values.fold(0, (a, v) => a + v) ~/ math.max(1, buckets.where((b) => store.txns.isNotEmpty && !b.last.isBefore(dateOnly(store.txns.last.date))).length) ~/ 100 * 100)),
         line('Highest', values[high] == 0 ? '–' : '${named(buckets[high])} · ${money(values[high])}'),
         line('Entries', '$shown'),
         Heading('Transactions · ${named(buckets[picked])}', more: listed.isEmpty ? null : '${listed.length}'),
         if (listed.isEmpty) Text('No transactions in ${named(buckets[picked])}.', style: TextStyle(color: s.mute)),
-        for (final (i, t) in listed.take(400).indexed) ...[
+        for (final (i, t) in listed.take(_limit).indexed) ...[
           if (i == 0 || dateOnly(t.date) != dateOnly(listed[i - 1].date))
             Padding(padding: const EdgeInsets.only(top: 8, bottom: 8), child: Text(dateOnly(t.date) == today ? 'Today' : dayText(t.date), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: s.mute))),
           txnItem(context, t, boxed: true, onTap: () => addEntry(context, existing: t)),
         ],
-        if (listed.length > 400) Padding(padding: const EdgeInsets.all(16), child: Text('Showing the latest 400.', textAlign: TextAlign.center, style: TextStyle(color: s.mute))),
+        if (listed.length > _limit) TextButton(onPressed: () => setState(() => _limit += 400), child: const Text('Show more')),
       ],
     );
   }

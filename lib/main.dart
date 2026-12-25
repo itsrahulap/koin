@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' show join;
+import 'package:sqflite/sqflite.dart';
 
 import 'screens/activity.dart';
 import 'screens/add.dart';
@@ -18,20 +22,50 @@ Future<void> main() async {
     store = await Store.open();
     await store.runRecurring();
   } catch (e) {
-    runApp(MaterialApp(home: Scaffold(body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Koin could not read its data. Do not uninstall the app.\n\n$e'))))));
+    runApp(MaterialApp(home: LoadError('$e')));
     return;
   }
   syncIcon(store);
   runApp(KoinApp(store));
 }
 
+class LoadError extends StatelessWidget {
+  const LoadError(this.error, {super.key});
+  final String error;
+
+  Future<void> _copy(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var message = 'Could not save the copy';
+    try {
+      final db = await openDatabase(join(await getDatabasesPath(), 'koin.db'), readOnly: true);
+      final rows = await db.query('records');
+      final saved = await const MethodChannel('koin/files').invokeMethod<bool>('save', {'name': 'koin-raw-data.json', 'type': 'application/json', 'content': jsonEncode(rows)});
+      if (saved != true) return;
+      message = 'Copy saved';
+    } catch (_) {}
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: Builder(builder: (context) => ListView(shrinkWrap: true, padding: const EdgeInsets.all(24), children: [
+                Text('Koin could not read its data. Do not uninstall the app.\n\n$error'),
+                const SizedBox(height: 24),
+                const FilledButton(onPressed: main, child: Text('Try again')),
+                TextButton(onPressed: () => _copy(context), child: const Text('Save a copy of my data')),
+              ])),
+        ),
+      );
+}
+
 void syncIcon(Store store) {
   String? sent;
   Future<void> send() async {
-    if (sent == store.skin) return;
-    sent = store.skin;
+    if (sent == store.look) return;
+    sent = store.look;
     try {
-      await const MethodChannel('koin/icon').invokeMethod<void>('set', store.skin);
+      await const MethodChannel('koin/icon').invokeMethod<void>('set', store.look);
     } on PlatformException catch (_) {
     } on MissingPluginException catch (_) {}
   }
@@ -40,22 +74,52 @@ void syncIcon(Store store) {
   send();
 }
 
-class KoinApp extends StatelessWidget {
+class KoinApp extends StatefulWidget {
   const KoinApp(this.store, {super.key});
   final Store store;
   @override
-  Widget build(BuildContext context) => StoreScope(
-        store: store,
-        child: ListenableBuilder(
-          listenable: store,
-          builder: (context, _) => MaterialApp(
-            title: 'Koin',
-            debugShowCheckedModeBanner: false,
-            theme: themeOf(skins[store.skin] ?? skins.values.first),
-            home: store.welcomed || store.accounts.any((a) => a.type != AccountType.cash) ? const Shell() : const WelcomeScreen(),
-          ),
+  State<KoinApp> createState() => _KoinAppState();
+}
+
+class _KoinAppState extends State<KoinApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    if (widget.store.skin == 'auto') widget.store.refresh();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) widget.store.runRecurring().catchError((_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = widget.store;
+    return StoreScope(
+      store: store,
+      child: ListenableBuilder(
+        listenable: store,
+        builder: (context, _) => MaterialApp(
+          title: 'Koin',
+          debugShowCheckedModeBanner: false,
+          theme: themeOf(skins[store.look] ?? skins.values.first),
+          home: store.welcomed || store.accounts.any((a) => a.type != AccountType.cash) ? const Shell() : const WelcomeScreen(),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class Shell extends StatefulWidget {
@@ -66,6 +130,7 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   var _tab = 0;
+  final _seen = {0};
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +145,10 @@ class _ShellState extends State<Shell> {
           selected: i == _tab,
           button: true,
           child: InkWell(
-            onTap: () => setState(() => _tab = i),
+            onTap: () => setState(() {
+              _tab = i;
+              _seen.add(i);
+            }),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -102,7 +170,9 @@ class _ShellState extends State<Shell> {
         if (!didPop) setState(() => _tab = 0);
       },
       child: Scaffold(
-        body: KeyedSubtree(key: ValueKey(_tab), child: switch (_tab) { 0 => const HomeScreen(), 1 => const ActivityScreen(), 2 => const InsightsScreen(), _ => const BudgetsScreen() }),
+        body: IndexedStack(index: _tab, children: [
+          for (final (i, page) in const [HomeScreen(), ActivityScreen(), InsightsScreen(), BudgetsScreen()].indexed) _seen.contains(i) ? page : const SizedBox.shrink(),
+        ]),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: EdgeInsets.fromLTRB(14, shortScreen(context) ? 2 : 6, 14, shortScreen(context) ? 2 : 10),

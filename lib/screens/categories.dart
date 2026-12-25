@@ -71,7 +71,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                               child: Column(children: [
                                 Icon(c.iconFor(''), size: 22, color: c.name == category?.name ? onTint : s.ink),
                                 const SizedBox(height: 4),
-                                Text(c.name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
+                                FittedBox(fit: BoxFit.scaleDown, child: ConstrainedBox(constraints: BoxConstraints(maxWidth: c.name.contains(' ') ? 76 : double.infinity), child: Text(c.name, maxLines: c.name.contains(' ') ? 2 : 1, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)))),
                               ]),
                             ),
                           ),
@@ -149,7 +149,7 @@ class _CategoryFormState extends State<CategoryForm> {
       final next = category?.copyWith(name: name, iconIndex: icon) ?? Category(name, icon, list.length % appColors.length);
       if (!await guard(context, () => store.saveCategory(widget.kind, category == null ? null : index, next)) || !mounted) return;
       setState(() => _saved = name);
-      if (category == null && context.mounted) toast(context, 'Saved. You can add subcategories now.');
+      if (context.mounted) toast(context, category == null ? 'Saved. You can add subcategories now.' : 'Saved');
     }
 
     Future<void> remove() async {

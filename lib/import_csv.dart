@@ -134,7 +134,9 @@ String writeCsv(Iterable<Account> accounts, List<Txn> newestFirst) {
 
     final date = _readDate(at('Date'));
     final value = double.tryParse(at('Amount_INR'));
-    if (date == null || value == null || !value.isFinite || at('Account').isEmpty) throw FormatException('Line ${line + 1} could not be read');
+    if (date == null) throw FormatException('Line ${line + 1}: Date "${at('Date')}" is not like 2026-12-25');
+    if (value == null || !value.isFinite) throw FormatException('Line ${line + 1}: Amount_INR "${at('Amount_INR')}" is not a plain number like 1200.50');
+    if (at('Account').isEmpty) throw FormatException('Line ${line + 1}: Account is empty');
     if (value.abs() > _largest) throw FormatException('Line ${line + 1}: the amount is too large');
     final paise = (value.abs() * 100).round();
     final type = at('Transaction');

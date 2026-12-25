@@ -190,9 +190,9 @@ class CardScreen extends StatelessWidget {
             color: color,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
-              SizedBox(height: 34, child: FittedBox(child: Text(money(amount), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)))),
+              SizedBox(height: tall(context, 34), child: FittedBox(child: Text(money(amount), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)))),
               const SizedBox(height: 8),
-              SizedBox(height: 36, child: Align(alignment: Alignment.centerLeft, child: foot)),
+              SizedBox(height: tall(context, 36), child: Align(alignment: Alignment.centerLeft, child: foot)),
             ]),
           ),
         );

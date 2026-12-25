@@ -7,8 +7,8 @@ import '../ui.dart';
 import 'accounts.dart';
 import 'categories.dart';
 
-Future<void> addEntry(BuildContext context, {Txn? existing, TxnKind kind = TxnKind.expense, String? from, String? to, int? amount}) =>
-    push(context, context.store.accounts.isEmpty ? const AccountForm() : AddScreen(existing: existing, kind: kind, from: from, to: to, amount: amount));
+Future<void> addEntry(BuildContext context, {Txn? existing, TxnKind kind = TxnKind.expense, String? from, String? to, int? amount, String? category}) =>
+    push(context, context.store.accounts.isEmpty ? const AccountForm() : AddScreen(existing: existing, kind: kind, from: from, to: to, amount: amount, category: category));
 
 String typed(String text, String key) {
   if (key == '<') return text.isEmpty ? text : text.substring(0, text.length - 1);
@@ -17,8 +17,9 @@ String typed(String text, String key) {
 }
 
 class AddScreen extends StatefulWidget {
-  const AddScreen({super.key, this.existing, this.kind = TxnKind.expense, this.from, this.to, this.amount});
-  final Txn? existing;
+  const AddScreen({super.key, this.existing, this.copy, this.kind = TxnKind.expense, this.from, this.to, this.amount, this.category});
+  final Txn? existing, copy;
+  final String? category;
   final TxnKind kind;
   final String? from, to;
   final int? amount;
@@ -28,20 +29,32 @@ class AddScreen extends StatefulWidget {
 
 class _AddScreenState extends State<AddScreen> {
   late final _old = widget.existing;
-  late var _kind = _old?.kind ?? widget.kind;
-  late var _from = _old?.accountId ?? widget.from;
-  late var _to = _old?.toAccountId ?? widget.to;
-  late var _category = _old?.category;
-  late var _sub = _old?.sub ?? '';
+  late final _seed = widget.existing ?? widget.copy;
+  late var _kind = _seed?.kind ?? widget.kind;
+  late var _from = _seed?.accountId ?? widget.from;
+  late var _to = _seed?.toAccountId ?? widget.to;
+  late var _category = _seed?.category ?? widget.category;
+  late var _sub = _seed?.sub ?? '';
   late var _date = _old?.date ?? DateTime.now();
-  late var _amount = (_old?.amount ?? widget.amount) == null ? '' : plain((_old?.amount ?? widget.amount)!);
-  late var _note = _old?.note ?? '';
+  late var _amount = (_seed?.amount ?? widget.amount) == null ? '' : plain((_seed?.amount ?? widget.amount)!);
+  late var _note = _seed?.note ?? '';
+  RepeatUnit? _repeat;
   var _saving = false;
+  late final _start = _state();
+
+  String _state() => '$_kind|$_from|$_to|$_category|$_sub|$_date|$_amount|$_note|$_repeat';
+
+  @override
+  void initState() {
+    super.initState();
+    _start;
+  }
 
   Future<void> _save(String from, String? to) async {
     final amount = parseMoney(_amount) ?? 0;
     if (amount <= 0) return toast(context, 'Enter an amount');
     if (_kind == TxnKind.transfer && (to == null || to == from)) return toast(context, 'Pick two different accounts');
+    if (_kind != TxnKind.transfer && !context.store.categoriesOf(_kind).any((c) => c.name == _category)) return toast(context, 'Choose a category');
     if (_saving) return;
     _saving = true;
     final warning = _warning(from, amount);
@@ -54,7 +67,8 @@ class _AddScreenState extends State<AddScreen> {
         id: _old?.id, kind: _kind, amount: amount, date: _date, accountId: from, toAccountId: transfer ? to : null,
         category: transfer ? 'Other' : _category ?? 'Other', sub: transfer ? '' : _sub, note: _note,
         salary: _kind == TxnKind.income && _category == 'Salary');
-    final ok = await guard(context, () => context.store.saveTxn(txn));
+    final repeat = _old == null ? _repeat : null;
+    final ok = await guard(context, () => repeat == null ? context.store.saveTxn(txn) : context.store.addRepeating(txn, repeat));
     _saving = false;
     if (ok && mounted) Navigator.pop(context);
   }
@@ -69,8 +83,25 @@ class _AddScreenState extends State<AddScreen> {
   }
 
   Future<void> _delete() async {
-    if (!await confirm(context, 'Delete this entry?', 'Delete') || !mounted) return;
-    if (await guard(context, () => context.store.deleteTxn(_old!.id)) && mounted) Navigator.pop(context);
+    final old = _old!, store = context.store;
+    final messenger = ScaffoldMessenger.of(context);
+    final parts = old.id.split('|');
+    final bill = parts.length == 3 && parts.first == 'bill' ? store.bills.where((b) => b.id == parts[1]).firstOrNull : null;
+    if (!await guard(context, () => store.deleteTxn(old.id)) || !mounted) return;
+    Navigator.pop(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(SnackBar(
+      content: const Text('Entry deleted'),
+      persist: false,
+      action: SnackBarAction(label: 'Undo', onPressed: () async {
+        await store.saveTxn(old);
+        if (bill != null) await store.saveBill(bill);
+      }),
+    ));
+  }
+
+  Future<void> _close() async {
+    if (await confirm(context, 'Discard your changes?', 'Discard') && mounted) Navigator.pop(context);
   }
 
   Future<void> _pickDate() async {
@@ -91,10 +122,12 @@ class _AddScreenState extends State<AddScreen> {
     final expense = _kind == TxnKind.expense, transfer = _kind == TxnKind.transfer;
     final current = store.account(_from);
     final last = lastSource(store);
-    final from = current ?? (expense && group(store, last).isNotEmpty ? group(store, last).first : store.accounts.first);
+    final used = transfer ? null : store.account(store.txns.where((t) => t.kind == _kind).firstOrNull?.accountId);
+    final from = current ?? used ?? (expense && group(store, last).isNotEmpty ? group(store, last).first : store.accounts.first);
     final others = store.accounts.where((a) => a.id != from.id).toList();
     final to = others.where((a) => a.id == _to).firstOrNull ?? others.firstOrNull;
     final category = store.categoriesOf(_kind).where((c) => c.name == _category).firstOrNull;
+    final recent = category != null || transfer ? <String>[] : {for (final t in store.txns.where((t) => t.kind == _kind).take(200)) if (store.categoriesOf(_kind).any((c) => c.name == t.category)) t.category}.take(4).toList();
     final dot = _amount.indexOf('.');
     final whole = grouped(dot < 0 ? _amount : _amount.substring(0, dot));
     final shown = _amount.isEmpty ? '₹0' : '₹$whole${dot < 0 ? '' : _amount.substring(dot)}';
@@ -137,10 +170,13 @@ class _AddScreenState extends State<AddScreen> {
           ),
         );
 
-    return Sheet(
+    final sheet = Sheet(
       close: true,
       title: _old != null ? 'Edit entry' : (expense ? 'New spend' : 'New entry'),
       onDelete: _old == null ? null : _delete,
+      action: 'Duplicate',
+      actionIcon: _old == null ? null : Icons.copy_rounded,
+      onAction: _old == null ? null : () => Navigator.pushReplacement(context, MaterialPageRoute<void>(builder: (_) => AddScreen(copy: _old))),
       bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Save', onTap: () => _save(from.id, to?.id))),
       children: [
         Segments(const ['Spend', 'Income', 'Transfer'], alignment: Alignment.center, selected: const [TxnKind.expense, TxnKind.income, TxnKind.transfer].indexOf(_kind), onPick: (i) => setState(() {
@@ -152,11 +188,16 @@ class _AddScreenState extends State<AddScreen> {
         })),
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: SizedBox(height: 56, child: FittedBox(fit: BoxFit.scaleDown, child: Text(shown, style: TextStyle(fontSize: 46, fontWeight: FontWeight.w800, color: _amount.isEmpty ? s.mute : s.ink)))),
+          child: Semantics(liveRegion: true, child: SizedBox(height: 56, child: FittedBox(fit: BoxFit.scaleDown, child: Text(shown, style: TextStyle(fontSize: 46, fontWeight: FontWeight.w800, color: _amount.isEmpty ? s.mute : s.ink))))),
         ),
         Wrap(alignment: WrapAlignment.center, children: [
           quiet(Icons.calendar_today_rounded, dayText(_date) == dayText(DateTime.now()) ? 'Today' : dayText(_date), _pickDate),
           quiet(Icons.notes_rounded, _note.isEmpty ? 'Add note' : _note, _editNote),
+          if (_old == null)
+            quiet(Icons.repeat_rounded, switch (_repeat) { RepeatUnit.week => 'Weekly', RepeatUnit.month => 'Monthly', RepeatUnit.year => 'Yearly', _ => 'No repeat' }, () {
+              const units = [null, RepeatUnit.week, RepeatUnit.month, RepeatUnit.year];
+              setState(() => _repeat = units[(units.indexOf(_repeat) + 1) % units.length]);
+            }),
         ]),
         const SizedBox(height: 6),
         if (transfer) ...[
@@ -194,11 +235,26 @@ class _AddScreenState extends State<AddScreen> {
               }
             },
           ),
+          if (recent.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Chips(recent, selected: const {}, onPick: (i) => setState(() {
+                _category = recent[i];
+                _sub = '';
+              })),
+            ),
         ],
         Column(children: [
           for (final row in const [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['.', '0', '<']]) Row(children: [for (final v in row) key(v)]),
         ]),
       ],
+    );
+    return PopScope(
+      canPop: _state() == _start,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: sheet,
     );
   }
 }
@@ -280,7 +336,16 @@ Future<(String, String)?> pickCategory(BuildContext context, TxnKind kind, Strin
             if (category.subs.any((x) => x.toLowerCase() == name.toLowerCase())) return toast(context, 'That name is taken');
             if (await guard(context, () => store.saveCategory(kind, list.indexOf(category), category.copyWith(subs: [...category.subs, name])))) setSheet(() => chosen = name);
           }),
-          add('Add category', () => push(context, CategoryForm(kind))),
+          add('Add category', () async {
+            final before = list.length;
+            await push(context, CategoryForm(kind));
+            if (context.mounted && store.categoriesOf(kind).length > before) {
+              setSheet(() {
+                open = store.categoriesOf(kind).last.name;
+                chosen = '';
+              });
+            }
+          }),
         ],
       );
     }),
@@ -319,7 +384,7 @@ class _Split extends StatelessWidget {
                         child: Column(children: [
                           Icon(icon, size: 22, color: on ? s.ink : s.mute),
                           const SizedBox(height: 4),
-                          Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w700 : null)),
+                          FittedBox(fit: BoxFit.scaleDown, child: ConstrainedBox(constraints: BoxConstraints(maxWidth: label.contains(' ') ? 72 : double.infinity), child: Text(label, maxLines: label.contains(' ') ? 2 : 1, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w700 : null)))),
                         ]),
                       ),
                     ),

@@ -66,7 +66,7 @@ class _BanksScreenState extends State<BanksScreen> {
                 if (a.last4.isNotEmpty) Text('•• ${a.last4}', style: TextStyle(fontSize: 12, color: s.mute)),
               ]),
             ),
-            Text(money(balanceNow(a, store.txns)), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(money(balanceNow(a, store.txns)), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)))),
           ]),
           const SizedBox(height: 10),
           Spark(balanceTrend(store, a), color: s.good, height: 30),
@@ -80,9 +80,9 @@ class _BanksScreenState extends State<BanksScreen> {
     final front = cards.where((a) => a.id == _front).firstOrNull ?? cards.first;
     final back = cards.where((a) => a.id != front.id).toList();
     final status = cardStatus(front, store.txns, DateTime.now());
-    const strip = 52.0;
+    final strip = tall(context, 52), face = tall(context, 176);
     return SizedBox(
-      height: back.length * strip + 176,
+      height: back.length * strip + face,
       child: Stack(children: [
         for (final (i, a) in back.indexed)
           Positioned(
@@ -106,7 +106,7 @@ class _BanksScreenState extends State<BanksScreen> {
           top: back.length * strip,
           left: 0,
           right: 0,
-          height: 176,
+          height: face,
           child: Press((onPress) => Material(
                 color: s.hero,
                 elevation: 6,
@@ -155,8 +155,8 @@ class _BanksScreenState extends State<BanksScreen> {
               child: DefaultTextStyle.merge(
                 style: TextStyle(color: type == _type ? onTint : s.onHero),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name, style: const TextStyle(fontSize: 12)),
-                  SizedBox(height: 24, child: FittedBox(fit: BoxFit.scaleDown, child: Text(money(groupTotal(store, type)), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)))),
+                  Text(type == _type ? '✓ $name' : name, style: const TextStyle(fontSize: 12)),
+                  SizedBox(height: tall(context, 24), child: FittedBox(fit: BoxFit.scaleDown, child: Text(money(groupTotal(store, type)), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)))),
                 ]),
               ),
             ),
@@ -164,7 +164,7 @@ class _BanksScreenState extends State<BanksScreen> {
         );
 
     return HeroPage(
-      bottom: SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: widget.setup ? BigButton('Done', onTap: () => Navigator.pop(context)) : BigButton(label, onTap: action))),
+      bottom: SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: widget.setup ? Column(mainAxisSize: MainAxisSize.min, children: [BigButton(label, onTap: action), TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))]) : BigButton(label, onTap: action))),
       header: [
         Row(children: [
           if (ModalRoute.of(context)?.canPop ?? false) IconButton(tooltip: 'Back', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
@@ -197,6 +197,7 @@ class AccountScreen extends StatefulWidget {
 
 class _AccountScreenState extends State<AccountScreen> {
   var _flow = 0;
+  var _limit = 200;
 
   @override
   Widget build(BuildContext context) {
@@ -231,7 +232,8 @@ class _AccountScreenState extends State<AccountScreen> {
       children: [
         Chips(const ['All', 'In', 'Out'], selected: {_flow}, onPick: (i) => setState(() => _flow = i)),
         const SizedBox(height: 12),
-        for (final t in shown.take(200)) txnItem(context, t, boxed: true, onTap: () => addEntry(context, existing: t)),
+        for (final t in shown.take(_limit)) txnItem(context, t, boxed: true, onTap: () => addEntry(context, existing: t)),
+        if (shown.length > _limit) TextButton(onPressed: () => setState(() => _limit += 200), child: const Text('Show more')),
         if (_flow != 2) Item(boxed: true, icon: Icons.flag_rounded, tint: s.d, title: 'Opening balance', sub: 'When the account was added', value: money(a.opening)),
       ],
     );
@@ -248,8 +250,9 @@ class AccountForm extends StatefulWidget {
 
 class _AccountFormState extends State<AccountForm> {
   final _form = GlobalKey<FormState>();
-  final _name = TextEditingController(), _balance = TextEditingController(), _limit = TextEditingController(), _statement = TextEditingController(text: '1'), _due = TextEditingController(text: '5'), _last4 = TextEditingController();
+  final _name = TextEditingController(), _balance = TextEditingController(), _limit = TextEditingController(), _statement = TextEditingController(), _due = TextEditingController(), _last4 = TextEditingController();
   var _loaded = false;
+  var _shown = '';
 
   AccountType get _type => widget.account?.type ?? widget.type;
   bool get _card => _type == AccountType.card;
@@ -265,6 +268,8 @@ class _AccountFormState extends State<AccountForm> {
     _statement.text = '${a.statementDay}';
     _due.text = '${a.dueDay}';
     _last4.text = a.last4;
+    final now = balanceNow(a, context.store.txns);
+    _shown = _balance.text = plain(isCard(a) ? -now : now);
   }
 
   @override
@@ -284,7 +289,8 @@ class _AccountFormState extends State<AccountForm> {
       if (!await confirm(context, 'The amount spent is over the limit. Save anyway?', 'Save') || !mounted) return;
     }
     var next = Account(
-        id: a?.id, name: _name.text.trim(), type: a?.type ?? widget.type, opening: a?.opening ?? (_card ? -entered.abs() : entered),
+        id: a?.id, name: _name.text.trim(), type: a?.type ?? widget.type,
+        opening: a == null ? (_card ? -entered.abs() : entered) : (_balance.text == _shown || _balance.text.trim().isEmpty ? a.opening : a.opening + (_card ? -entered : entered) - balanceNow(a, context.store.txns)),
         limit: limit, statementDay: _card ? int.parse(_statement.text) : 1, dueDay: _card ? int.parse(_due.text) : 1,
         last4: _last4.text.trim(), shortName: a?.shortName ?? '', icon: a?.icon, color: a?.color, paidStatement: a?.paidStatement, dueAmount: a?.dueAmount, dueFor: a?.dueFor);
     if (a == null && _card) {
@@ -335,17 +341,6 @@ class _AccountFormState extends State<AccountForm> {
             );
           }(),
           const SizedBox(height: 16),
-        ] else if (a != null) ...[
-          Tile(
-            color: context.skin.a,
-            padding: const EdgeInsets.all(18),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_card ? 'Spent' : 'Balance', style: const TextStyle(fontSize: 12)),
-              Amount(balanceNow(a, store.txns), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
-              const Text('Changes only through transactions.', style: TextStyle(fontSize: 12)),
-            ]),
-          ),
-          const SizedBox(height: 16),
         ],
         Form(
           key: _form,
@@ -357,12 +352,13 @@ class _AccountFormState extends State<AccountForm> {
               final taken = name != a?.name.toLowerCase() && store.accounts.any((x) => x.id != a?.id && x.name.toLowerCase() == name);
               return taken ? 'Another account has this name' : null;
             }),
-            if (a == null) field(_balance, _card ? 'Amount already spent' : 'Opening balance', keyboard: number, check: amount),
+            field(_balance, a == null ? (_card ? 'Amount already spent' : 'Opening balance') : (_card ? 'Amount owed now' : 'Balance now'), keyboard: number, check: amount),
+            if (a != null) const Padding(padding: EdgeInsets.only(bottom: 12), child: Text('Change this only to correct a mistake. It is not counted as a spend.', style: TextStyle(fontSize: 12))),
             if (_card) ...[
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: field(_statement, 'Bill day', keyboard: TextInputType.number, digits: 2, check: day)),
+                Expanded(child: field(_statement, 'Statement day (1-31)', keyboard: TextInputType.number, digits: 2, check: day)),
                 const SizedBox(width: 12),
-                Expanded(child: field(_due, 'Due day', keyboard: TextInputType.number, digits: 2, check: day)),
+                Expanded(child: field(_due, 'Due day (1-31)', keyboard: TextInputType.number, digits: 2, check: day)),
               ]),
             ],
             if (_type != AccountType.cash) field(_last4, 'Last 4 digits (optional)', keyboard: TextInputType.number, digits: 4, check: (v) => v.isEmpty || v.length == 4 ? null : 'Enter all 4 digits'),
@@ -374,7 +370,6 @@ class _AccountFormState extends State<AccountForm> {
             await guard(context, () => store.moveAccount(all.indexOf(a.id), 0));
           }, child: const Text('★ Make default')),
         if (a != null && _card) ...[
-          Item(boxed: true, icon: Icons.flag_rounded, tint: context.skin.d, title: 'Opening balance', sub: 'When the card was added', value: money(a.opening)),
           TextButton(
             onPressed: () => push(context, ActivityScreen(account: a.id)),
             child: Text(() {

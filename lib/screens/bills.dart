@@ -18,8 +18,25 @@ Future<bool> confirmPay(BuildContext context, Bill bill) async {
   }
   final problem = shortfall(from, balanceNow(from, store.txns), bill.amount);
   final warning = problem == null ? '' : ' $problem';
-  if (!await confirm(context, '${again}Pay ${money(bill.amount)} for ${bill.name} from ${from.label}?$warning', 'Pay') || !context.mounted) return false;
-  return guard(context, () => store.payBill(bill));
+  var value = plain(bill.amount);
+  final pay = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text('${again}Pay ${bill.name} from ${from.label}?$warning'),
+      content: TextFormField(initialValue: value, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: moneyInput, onChanged: (v) => value = v, decoration: const InputDecoration(prefixText: '₹ ', labelText: 'Amount paid')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Pay')),
+      ],
+    ),
+  );
+  if (pay != true || !context.mounted) return false;
+  final amount = parseMoney(value) ?? 0;
+  if (amount <= 0) {
+    toast(context, 'Enter an amount');
+    return false;
+  }
+  return guard(context, () => store.payBill(bill, amount: amount));
 }
 
 class BillsScreen extends StatelessWidget {

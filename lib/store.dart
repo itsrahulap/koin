@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:path/path.dart';
@@ -29,10 +30,15 @@ class Store extends ChangeNotifier {
   List<String> widgetBudgets = [];
   List<String> searches = [];
   String skin = 'pine';
+  DateTime? lastBackup;
   bool welcomed = false;
   List<Txn>? _sorted;
   Batch? _batch;
   var _grouped = false;
+
+  String get look => skin != 'auto' ? skin : (PlatformDispatcher.instance.platformBrightness == Brightness.dark ? 'dark' : 'pine');
+
+  void refresh() => notifyListeners();
 
   @override
   void notifyListeners() {
@@ -46,7 +52,6 @@ class Store extends ChangeNotifier {
     final store = Store(db);
     final rows = await db.query('records');
     store._apply(rows);
-    if (!rows.any((r) => r['kind'] == 'setting' && r['id'] == 'budgets')) await store.seedBudgets();
     if (store.accountsOf(AccountType.cash).isEmpty) await store.saveAccount(Account(id: 'cash', name: 'Cash', type: AccountType.cash));
     if (!rows.any((r) => r['kind'] == 'categories') && store._txns.isNotEmpty) {
       store._addCategoriesOf(store._txns.values, expenseCategories, incomeCategories);
@@ -64,6 +69,8 @@ class Store extends ChangeNotifier {
           skin = j['skin'] as String;
         case 'setting' when id == 'welcomed':
           welcomed = true;
+        case 'setting' when id == 'backup':
+          lastBackup = DateTime.parse(j['at'] as String);
         case 'categories':
           List<Category> read(String key) => [for (final c in j[key] as List) Category.fromJson(c as Map<String, Object?>)];
           expenseCategories = read('expense');
@@ -111,17 +118,9 @@ class Store extends ChangeNotifier {
     widgetBudgets = blank.widgetBudgets;
     skin = blank.skin;
     welcomed = blank.welcomed;
+    lastBackup = blank.lastBackup;
     _apply(rows);
     notifyListeners();
-  }
-
-  Future<void> seedBudgets() async {
-    if (_budgets.isEmpty) {
-      for (final b in defaultBudgets()) {
-        await saveBudget(b);
-      }
-    }
-    await _put('setting', 'budgets', {});
   }
 
   List<Account> get accounts => [
@@ -391,6 +390,18 @@ class Store extends ChangeNotifier {
     return _put('recurring', r.id, r.toJson());
   }
 
+  Future<void> deleteRecurring(String id) {
+    _recurring.remove(id);
+    return _remove('recurring', id);
+  }
+
+  Future<void> addRepeating(Txn t, RepeatUnit unit) => _atomically(() async {
+    final r = Recurring(kind: t.kind, amount: t.amount, accountId: t.accountId, toAccountId: t.toAccountId, category: t.category, sub: t.sub, note: t.note, start: dateOnly(t.date), unit: unit, autoConfirm: true, done: 1);
+    await saveRecurring(r);
+    await saveTxn(t);
+    await runRecurring();
+  });
+
   Future<void> confirmRecurring(Recurring r, {DateTime? now}) => _atomically(() async {
     final due = r.next;
     if (due == null) return;
@@ -434,6 +445,25 @@ class Store extends ChangeNotifier {
   Future<void> saveSkin(String name) {
     skin = name;
     return _put('setting', 'skin', {'skin': name});
+  }
+
+  Future<void> markBackup(DateTime at) {
+    lastBackup = at;
+    return _put('setting', 'backup', {'at': at.toIso8601String()});
+  }
+
+  Future<void> eraseAll() async {
+    await _db?.delete('records');
+    expenseCategories = [...defaultExpenseCategories];
+    incomeCategories = [...defaultIncomeCategories];
+    if (_db == null) {
+      for (final map in [_accounts, _txns, _bills, _budgets, _recurring]) {
+        map.clear();
+      }
+      welcomed = false;
+    }
+    await _reload();
+    await saveAccount(Account(id: 'cash', name: 'Cash', type: AccountType.cash));
   }
 
   Future<void> markWelcomed() {

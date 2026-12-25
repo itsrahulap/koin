@@ -14,7 +14,7 @@ class StoreScope extends InheritedNotifier<Store> {
 }
 
 class Skin {
-  const Skin(this.label, {required this.hero, required this.a, required this.b, required this.c, required this.d, required this.btn, this.onHero = Colors.white, this.heroMute = const Color(0xFFB0BCC8), this.sheet = Colors.white, this.soft = const Color(0xFFF4F5F8), this.ink = const Color(0xFF111418), this.mute = const Color(0xFF6D737D), this.line = const Color(0xFFE6E7EC), this.onBtn = Colors.white, this.bad = const Color(0xFFC2413B), this.good = const Color(0xFF23804A), this.warn = const Color(0xFFA86412), this.dark = false});
+  const Skin(this.label, {required this.hero, required this.a, required this.b, required this.c, required this.d, required this.btn, this.onHero = Colors.white, this.heroMute = const Color(0xFFB0BCC8), this.sheet = Colors.white, this.soft = const Color(0xFFF4F5F8), this.ink = const Color(0xFF111418), this.mute = const Color(0xFF5F6570), this.line = const Color(0xFFE6E7EC), this.onBtn = Colors.white, this.bad = const Color(0xFFC2413B), this.good = const Color(0xFF23804A), this.warn = const Color(0xFFA86412), this.dark = false});
   final String label;
   final Color hero, onHero, heroMute, sheet, soft, ink, mute, line, a, b, c, d, btn, onBtn, bad, good, warn;
   final bool dark;
@@ -23,7 +23,7 @@ class Skin {
 
 const onTint = Color(0xFF111418);
 
-Color tabAccent(BuildContext context) => context.store.skin == 'mint' ? context.skin.a : context.skin.b;
+Color tabAccent(BuildContext context) => context.store.look == 'mint' ? context.skin.a : context.skin.b;
 
 const skins = {
   'pine': Skin('Pine', hero: Color(0xFF24424D), heroMute: Color(0xFFA9BFC6), a: Color(0xFFCFC3F2), b: Color(0xFFCDF267), c: Color(0xFF82D08B), d: Color(0xFFF8EFE7), btn: Color(0xFF24424D)),
@@ -31,12 +31,12 @@ const skins = {
   'mono': Skin('Mono', hero: Color(0xFF0B0B0C), heroMute: Color(0xFF9A9AA0), soft: Color(0xFFF6F4F1), a: Color(0xFFE3DDEE), b: Color(0xFFC9E1DC), c: Color(0xFFEFEBE5), d: Color(0xFFF3E4D7), btn: Color(0xFF0B0B0C)),
   'sky': Skin('Sky', hero: Color(0xFFB9CBE6), onHero: Color(0xFF1B2438), heroMute: Color(0xFF3F4D70), sheet: Color(0xFFEDF1FA), soft: Color(0xFFF8FAFF), line: Color(0xFFD9E0F0), a: Color(0xFFC8D6F0), b: Color(0xFF8FE3B4), c: Color(0xFFD5EFE6), d: Color(0xFFE4E9F7), btn: Color(0xFF26345C)),
   'midnight': Skin('Midnight', hero: Color(0xFF0E1430), heroMute: Color(0xFF9AA3C7), a: Color(0xFF6FD9E4), b: Color(0xFFA6F06A), c: Color(0xFFF4A09A), d: Color(0xFFC9D4FF), btn: Color(0xFF14307A)),
-  'dark': Skin('Dark', hero: Color(0xFF1B1E29), heroMute: Color(0xFF9298AD), sheet: Color(0xFF0F1117), soft: Color(0xFF1A1E28), ink: Color(0xFFF1F3F9), mute: Color(0xFF9298AD), line: Color(0xFF2A2F3D), a: Color(0xFFC9BEF5), b: Color(0xFFC6EF6B), c: Color(0xFF86D8C0), d: Color(0xFFF1D3B8), btn: Color(0xFF7C74FF), bad: Color(0xFFFF7A7F), good: Color(0xFF34D399), warn: Color(0xFFFBBF24), dark: true),
+  'dark': Skin('Dark', hero: Color(0xFF1B1E29), heroMute: Color(0xFF9298AD), sheet: Color(0xFF0F1117), soft: Color(0xFF1A1E28), ink: Color(0xFFF1F3F9), mute: Color(0xFF9298AD), line: Color(0xFF2A2F3D), a: Color(0xFFC9BEF5), b: Color(0xFFC6EF6B), c: Color(0xFF86D8C0), d: Color(0xFFF1D3B8), btn: Color(0xFF5B52E0), bad: Color(0xFFFF7A7F), good: Color(0xFF34D399), warn: Color(0xFFFBBF24), dark: true),
 };
 
 extension SkinContext on BuildContext {
   Store get store => StoreScope.of(this);
-  Skin get skin => skins[StoreScope.of(this).skin] ?? skins.values.first;
+  Skin get skin => skins[StoreScope.of(this).look] ?? skins.values.first;
 }
 
 const logoColors = {
@@ -56,7 +56,7 @@ class Logo extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         label: 'Koin',
         image: true,
-        child: CustomPaint(size: Size.square(size), painter: _LogoPainter(logoColors[skin ?? context.store.skin] ?? logoColors.values.first)),
+        child: CustomPaint(size: Size.square(size), painter: _LogoPainter(logoColors[skin ?? context.store.look] ?? logoColors.values.first)),
       );
 }
 
@@ -83,7 +83,7 @@ class _LogoPainter extends CustomPainter {
 }
 
 ThemeData themeOf(Skin s) {
-  final scheme = ColorScheme.fromSeed(seedColor: s.btn, brightness: s.dark ? Brightness.dark : Brightness.light).copyWith(primary: s.dark ? s.btn : (s.onHero == Colors.white ? s.btn : s.ink), onPrimary: s.onBtn, surface: s.sheet, onSurface: s.ink, error: s.bad);
+  final scheme = ColorScheme.fromSeed(seedColor: s.btn, brightness: s.dark ? Brightness.dark : Brightness.light).copyWith(primary: s.dark ? const Color(0xFFA9A3FF) : (s.onHero == Colors.white ? s.btn : s.ink), onPrimary: s.onBtn, surface: s.sheet, onSurface: s.ink, error: s.bad);
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: s.sheet,
@@ -133,6 +133,8 @@ String sourceName(AccountType type) => switch (type) { AccountType.bank => 'Bank
 IconData sourceIcon(AccountType type) => switch (type) { AccountType.bank => Icons.account_balance_rounded, AccountType.cash => Icons.payments_rounded, AccountType.card => Icons.credit_card_rounded };
 
 List<Account> group(Store store, AccountType type) => store.accountsOf(type);
+
+double tall(BuildContext context, double height) => math.max(height, math.min(MediaQuery.textScalerOf(context).scale(height), height * 1.7));
 
 int groupTotal(Store store, AccountType type) => group(store, type).fold(0, (s, a) => s + balanceNow(a, store.txns));
 
@@ -276,7 +278,7 @@ class Sheet extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
                 child: Row(children: [
-                  if (ModalRoute.of(context)?.canPop ?? false) IconButton(tooltip: close ? 'Close' : 'Back', onPressed: () => Navigator.pop(context), icon: Icon(close ? Icons.close_rounded : Icons.arrow_back_rounded)) else const SizedBox(width: 16),
+                  if (ModalRoute.of(context)?.canPop ?? false) IconButton(tooltip: close ? 'Close' : 'Back', onPressed: () => Navigator.maybePop(context), icon: Icon(close ? Icons.close_rounded : Icons.arrow_back_rounded)) else const SizedBox(width: 16),
                   Expanded(child: Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
                   if (onDelete != null) IconButton(tooltip: 'Delete', onPressed: onDelete, icon: Icon(Icons.delete_outline_rounded, color: s.bad)),
                   if (actionIcon != null) IconButton(tooltip: action, onPressed: onAction, icon: Icon(actionIcon)),
@@ -346,7 +348,14 @@ class Heading extends StatelessWidget {
         padding: const EdgeInsets.only(top: 22, bottom: 10),
         child: Row(children: [
           Expanded(child: Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
-          if (more != null) InkWell(onTap: onMore, child: Padding(padding: const EdgeInsets.all(4), child: Text(more!, style: TextStyle(fontSize: 13, color: context.skin.mute)))),
+          if (more != null)
+            Semantics(
+              button: onMore != null,
+              label: '$more, $text',
+              excludeSemantics: true,
+              onTap: onMore,
+              child: InkWell(onTap: onMore, child: ConstrainedBox(constraints: BoxConstraints(minHeight: onMore == null ? 0 : 44, minWidth: 44), child: Align(widthFactor: 1, heightFactor: 1, alignment: Alignment.centerRight, child: Text(more!, style: TextStyle(fontSize: 13, color: context.skin.mute))))),
+            ),
         ]),
       );
 }
@@ -526,7 +535,7 @@ class Chips extends StatelessWidget {
               customBorder: const StadiumBorder(),
               onTap: () => onPick(i),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 child: Text(label, style: TextStyle(fontSize: 13, fontWeight: selected.contains(i) ? FontWeight.w600 : null, color: selected.contains(i) ? (tint != null ? onTint : s.onBtn) : s.ink)),
               ),
             ),

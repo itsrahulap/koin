@@ -21,6 +21,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     await store.markWelcomed();
   }
 
+  Future<void> _bring(BuildContext context, String title, String about) async {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(title: Text(title), content: Text(about), actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Choose file')),
+      ]),
+    );
+    if (go == true && context.mounted) await importFile(context);
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
         canPop: !_choosing,
@@ -82,8 +93,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           Text('How would you like to start?', style: TextStyle(fontSize: 16, color: s.mute)),
           const SizedBox(height: 24),
           choice(1, s.a, 'Start fresh', 'Add your bank and cash', () => _fresh(context)),
-          choice(2, s.b, 'Bring my data', 'From a CSV or another app', () => importFile(context)),
-          choice(3, s.d, 'Restore a backup', 'Moving from another phone', () => importFile(context)),
+          choice(2, s.b, 'Bring my data', 'From a CSV or another app', () => _bring(context, 'Bring my data', 'Koin reads a wallet backup file, or a CSV with the columns Date, Transaction, Account, Amount_INR, Category, Subcategory and Note.')),
+          choice(3, s.d, 'Restore a backup', 'Moving from another phone', () => _bring(context, 'Restore a backup', 'Pick the koin-date.json file you saved with Export backup.')),
           const SizedBox(height: 10),
           Text('No account needed. Koin has no internet access, but your phone\'s own backup may keep a copy.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: s.mute)),
         ])),

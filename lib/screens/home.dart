@@ -148,7 +148,7 @@ class _MoneyCardsState extends State<_MoneyCards> {
               style: TextStyle(color: ink),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Text(title, style: const TextStyle(fontSize: 12)),
-                SizedBox(height: 40, child: FittedBox(child: Amount(value, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)))),
+                SizedBox(height: tall(context, 40), child: FittedBox(child: Amount(value, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)))),
                 Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
               ]),
             ),
@@ -156,7 +156,7 @@ class _MoneyCardsState extends State<_MoneyCards> {
         );
     return Column(children: [
       SizedBox(
-        height: 130,
+        height: tall(context, 130),
         child: PageView(controller: _pages, padEnds: false, onPageChanged: (i) => setState(() => _page = i), children: [
           card(s.hero, s.onHero, 'All money', bank + cash, 'Bank ${money(bank)} · Cash ${money(cash)}', const BanksScreen()),
           card(s.a, onTint, 'Cards', groupTotal(store, AccountType.card), '$cards ${cards == 1 ? 'card' : 'cards'}', cards == 0 ? const BanksScreen() : const CardStackScreen()),
@@ -173,6 +173,18 @@ class _MoneyCardsState extends State<_MoneyCards> {
 List<int> _running(List<Txn> txns, int days) {
   var sum = 0;
   return [for (var day = 1; day <= days; day++) sum += sumOf(txns.where((t) => t.date.day == day), TxnKind.expense)];
+}
+
+String biggestDay(List<int> running) {
+  var day = 0, most = 0;
+  for (var i = 0; i < running.length; i++) {
+    final spent = running[i] - (i == 0 ? 0 : running[i - 1]);
+    if (spent > most) {
+      most = spent;
+      day = i + 1;
+    }
+  }
+  return day == 0 ? '' : ', biggest day $day with ${money(most)}';
 }
 
 class _MonthChart extends StatefulWidget {
@@ -237,7 +249,7 @@ class _MonthChartState extends State<_MonthChart> {
           void pick(Offset at) => setState(() => _day = (at.dx / box.maxWidth * (days - 1)).round().clamp(0, now.length - 1) + 1);
           void release() => setState(() => _day = null);
           return Semantics(
-            label: 'Spending this month, ${money(now.last)}',
+            label: 'Spending this month, ${money(now.last)}${compare ? ', $last ${money(before.last)}' : ''}${biggestDay(now)}',
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapDown: (d) => pick(d.localPosition),
