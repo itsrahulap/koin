@@ -37,12 +37,12 @@ class BudgetsScreen extends StatelessWidget {
                   child: Stack(fit: StackFit.expand, children: [
                     Align(
                       alignment: Alignment.bottomCenter,
-                      child: Grow((t) => FractionallySizedBox(heightFactor: (left < 0 ? 1 : kept) * t, widthFactor: 1, child: ColoredBox(color: low ? const Color(0xFFF6B8B8) : s.tints[i % 4]))),
+                      child: Grow((t) => FractionallySizedBox(heightFactor: (left < 0 ? 1 : kept) * t, widthFactor: 1, child: ColoredBox(color: (low ? const Color(0xFFF6B8B8) : s.tints[i % 4]).withValues(alpha: s.dark ? 0.3 : 1)))),
                     ),
                     Padding(
                       padding: const EdgeInsets.all(14),
                       child: DefaultTextStyle.merge(
-                        style: TextStyle(color: kept > 0.5 || left < 0 ? onTint : s.ink),
+                        style: TextStyle(color: s.ink),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(b.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                           const Spacer(),

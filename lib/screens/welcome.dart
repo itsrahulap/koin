@@ -33,6 +33,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   Widget _intro(BuildContext context) {
     final s = context.skin;
     return Scaffold(
+      key: const ValueKey('intro'),
       backgroundColor: s.a,
       body: SafeArea(
         child: Padding(
@@ -72,6 +73,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           ),
         );
     return Scaffold(
+      key: const ValueKey('choices'),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(24), children: risen([
           const Align(alignment: Alignment.centerLeft, child: Logo(size: 64)),

@@ -149,7 +149,7 @@ class _BanksScreenState extends State<BanksScreen> {
           child: Semantics(
             selected: type == _type,
             child: Tile(
-              color: type == _type ? s.b : Color.alphaBlend(s.onHero.withValues(alpha: 0.12), s.hero),
+              color: type == _type ? tabAccent(context) : Color.alphaBlend(s.onHero.withValues(alpha: 0.12), s.hero),
               padding: const EdgeInsets.all(12),
               onTap: () => setState(() => _type = type),
               child: DefaultTextStyle.merge(
@@ -370,7 +370,8 @@ class _AccountFormState extends State<AccountForm> {
             final all = [for (final x in store.accounts) x.id];
             await guard(context, () => store.moveAccount(all.indexOf(a.id), 0));
           }, child: const Text('★ Make default')),
-        if (a != null && _card)
+        if (a != null && _card) ...[
+          Item(boxed: true, icon: Icons.flag_rounded, tint: context.skin.d, title: 'Opening balance', sub: 'When the card was added', value: money(a.opening)),
           TextButton(
             onPressed: () => push(context, ActivityScreen(account: a.id)),
             child: Text(() {
@@ -378,6 +379,7 @@ class _AccountFormState extends State<AccountForm> {
               return 'See $n ${n == 1 ? 'transaction' : 'transactions'}  ›';
             }()),
           ),
+        ],
       ],
     );
   }

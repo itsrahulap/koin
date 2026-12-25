@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../ledger.dart';
@@ -101,7 +103,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               extra: SizedBox(
                 height: 40,
                 child: Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 2, children: [
-                  for (final e in (days.entries.toList()..sort((a, b) => a.key.compareTo(b.key))).reversed.take(31).toList().reversed)
+                  for (final e in around(days.entries.toList()..sort((a, b) => a.key.compareTo(b.key)), biggest.key))
                     Expanded(child: Container(height: 4 + 36 * e.value / biggest.value, decoration: BoxDecoration(color: e.key == biggest.key ? onTint : onTint.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(3)))),
                 ]),
               )),
@@ -238,4 +240,9 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       ],
     );
   }
+}
+
+List<MapEntry<DateTime, int>> around(List<MapEntry<DateTime, int>> days, DateTime key) {
+  final start = math.max(0, math.min(days.indexWhere((e) => e.key == key), days.length - 31));
+  return days.sublist(start, math.min(start + 31, days.length));
 }

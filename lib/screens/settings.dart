@@ -174,7 +174,8 @@ class _ImportBalancesState extends State<ImportBalances> {
   Future<void> _edit(Account a) async {
     final store = context.store;
     final now = balanceNow(a, store.txns);
-    var value = plain(isCard(a) ? -now : now);
+    final shown = plain(isCard(a) ? -now : now);
+    var value = shown;
     final text = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
@@ -187,9 +188,10 @@ class _ImportBalancesState extends State<ImportBalances> {
       ),
     );
     if (text == null || !mounted) return;
+    if (text == shown) return setState(() => _checked.add(a.id));
     final entered = parseMoney(text);
     if (entered == null) return toast(context, 'Enter a number for ${a.label}');
-    final target = isCard(a) ? -entered.abs() : entered;
+    final target = isCard(a) ? -entered : entered;
     final opening = a.opening + target - balanceNow(a, store.txns);
     if (await guard(context, () => store.saveAccount(Account.fromJson({...a.toJson(), 'opening': opening}))) && mounted) setState(() => _checked.add(a.id));
   }

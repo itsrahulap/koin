@@ -72,8 +72,7 @@ class _ShellState extends State<Shell> {
     final s = context.skin;
     const tabs = [(Icons.grid_view_outlined, 'Home'), (Icons.format_list_bulleted_rounded, 'Activity'), (Icons.pie_chart_outline_rounded, 'Insights'), (Icons.track_changes_rounded, 'Budgets')];
     final light = s.onHero != Colors.white;
-    final mint = context.store.skin == 'mint';
-    final accent = mint ? s.a : s.b;
+    final accent = tabAccent(context);
     Widget tab(int i) {
       final color = i == _tab ? accent : Colors.white.withValues(alpha: 0.65);
       return Expanded(

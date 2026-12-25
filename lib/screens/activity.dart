@@ -109,7 +109,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
           child: Semantics(
             selected: income == _income,
             child: Tile(
-              color: income == _income ? s.b : Color.alphaBlend(s.onHero.withValues(alpha: 0.12), s.hero),
+              color: income == _income ? tabAccent(context) : Color.alphaBlend(s.onHero.withValues(alpha: 0.12), s.hero),
               onTap: () => setState(() => _income = income),
               child: DefaultTextStyle.merge(
                 style: TextStyle(color: income == _income ? onTint : s.onHero),

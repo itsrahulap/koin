@@ -107,6 +107,7 @@ class Store extends ChangeNotifier {
     homeHidden = blank.homeHidden;
     balanceAccounts = blank.balanceAccounts;
     accountOrder = blank.accountOrder;
+    searches = blank.searches;
     widgetBudgets = blank.widgetBudgets;
     skin = blank.skin;
     welcomed = blank.welcomed;

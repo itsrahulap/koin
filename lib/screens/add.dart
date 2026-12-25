@@ -208,7 +208,14 @@ Future<T?> _bottomSheet<T>(BuildContext context, Widget child) => showModalBotto
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: context.skin.sheet,
-      builder: (c) => SafeArea(child: SizedBox(height: MediaQuery.sizeOf(c).height * 0.7, child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: child))),
+      builder: (c) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(c).height * 0.7,
+          child: ScaffoldMessenger(
+            child: Scaffold(backgroundColor: Colors.transparent, resizeToAvoidBottomInset: false, body: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: child)),
+          ),
+        ),
+      ),
     );
 
 Future<String?> pickAccount(BuildContext context, {required String title, required String selected, String? blocked}) {
@@ -252,23 +259,15 @@ Future<(String, String)?> pickCategory(BuildContext context, TxnKind kind, Strin
       final s = context.skin, store = context.store;
       final list = store.categoriesOf(kind);
       Widget add(String label, VoidCallback onTap) => TextButton.icon(style: TextButton.styleFrom(foregroundColor: s.ink), icon: const Icon(Icons.add_rounded), label: Text(label), onPressed: onTap);
-      if (kind == TxnKind.income) {
-        return _Split(
-          title: 'Category',
-          children: [
-            for (final c in list) _Choice(title: c.name, selected: c.name == selected, onTap: () => Navigator.pop(context, (c.name, ''))),
-            add('Add category', () => push(context, CategoryForm(kind))),
-          ],
-        );
-      }
+      if (list.isEmpty) return _Split(title: 'Category', children: [add('Add category', () => push(context, CategoryForm(kind)))]);
       final index = list.indexWhere((c) => c.name == open);
       final category = list[index < 0 ? 0 : index];
       return _Split(
         title: 'Category',
         rail: [
           for (final c in list) (c.iconFor(''), c.name, c.name == category.name, () => setSheet(() {
+            if (c.name != category.name) chosen = '';
             open = c.name;
-            chosen = '';
           })),
         ],
         done: () => Navigator.pop(context, (category.name, chosen)),

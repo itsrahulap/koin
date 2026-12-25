@@ -224,7 +224,7 @@ class CardScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Row(spacing: 10, children: [
-          half(s.a, due ? 'Pay by ${shortDate(status.dueDate)}' : 'Nothing due', status.billed,
+          half(s.a, due ? '${status.dueDate.isBefore(today) ? 'Overdue since' : 'Pay by'} ${shortDate(status.dueDate)}' : 'Nothing due', status.billed,
               FilledButton(style: FilledButton.styleFrom(backgroundColor: s.btn, foregroundColor: s.onBtn), onPressed: () => payCard(context, card, status), child: const Text('Pay'))),
           half(s.d, 'Next bill ${shortDate(next)}', status.unbilled > 0 ? status.unbilled : 0, const Text('Still adding up', style: TextStyle(fontSize: 12))),
         ]),

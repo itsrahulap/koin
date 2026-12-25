@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../ledger.dart';
 import '../models.dart';
@@ -30,81 +31,84 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       await guard(context, () => store.saveCategory(_kind, list.indexOf(c), c.copyWith(subs: [...c.subs, sub])));
     }
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-            child: Row(children: [
-              IconButton(tooltip: 'Back', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
-              const Expanded(child: Text('Categories', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
-              IconButton(tooltip: 'Add category', onPressed: () => push(context, CategoryForm(_kind)), icon: const Icon(Icons.add_rounded)),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Segments(const ['Spend', 'Income'], selected: _kind == TxnKind.expense ? 0 : 1, onPick: (i) => setState(() {
-              _kind = i == 0 ? TxnKind.expense : TxnKind.income;
-              _open = null;
-            })),
-          ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              SizedBox(
-                width: 96,
-                child: ListView(padding: const EdgeInsets.fromLTRB(10, 0, 4, 16), children: [
-                  for (final c in list)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Semantics(
-                        selected: c.name == category?.name,
-                        child: Tile(
-                          color: c.name == category?.name ? s.hero : s.soft,
-                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                          onTap: () => setState(() => _open = c.name),
-                          child: DefaultTextStyle.merge(
-                            style: TextStyle(color: c.name == category?.name ? s.onHero : s.ink),
-                            child: Column(children: [
-                              Icon(c.iconFor(''), size: 22, color: c.name == category?.name ? s.onHero : s.ink),
-                              const SizedBox(height: 4),
-                              Text(c.name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
-                            ]),
-                          ),
-                        ),
-                      ),
-                    ),
-                ]),
-              ),
-              Expanded(
-                child: category == null
-                    ? const SizedBox()
-                    : ListView(padding: const EdgeInsets.fromLTRB(12, 0, 20, 16), children: [
-                        Row(children: [
-                          Expanded(child: Text(category.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
-                          IconButton(tooltip: 'Edit category', onPressed: () => push(context, CategoryForm(_kind, name: category.name)), icon: const Icon(Icons.edit_rounded)),
-                        ]),
-                        Text('${money(sum())} this month', style: TextStyle(color: s.mute)),
-                        const SizedBox(height: 12),
-                        for (final sub in category.subs)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Container(
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(16)),
-                              child: Row(children: [
-                                Expanded(child: Text(sub, style: const TextStyle(fontWeight: FontWeight.w600))),
-                                Text(money(sum(sub)), style: const TextStyle(fontWeight: FontWeight.w700)),
+    return AnnotatedRegion(
+      value: s.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+              child: Row(children: [
+                IconButton(tooltip: 'Back', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
+                const Expanded(child: Text('Categories', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
+                IconButton(tooltip: 'Add category', onPressed: () => push(context, CategoryForm(_kind)), icon: const Icon(Icons.add_rounded)),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Segments(const ['Spend', 'Income'], selected: _kind == TxnKind.expense ? 0 : 1, onPick: (i) => setState(() {
+                _kind = i == 0 ? TxnKind.expense : TxnKind.income;
+                _open = null;
+              })),
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                SizedBox(
+                  width: 96,
+                  child: ListView(padding: const EdgeInsets.fromLTRB(10, 0, 4, 16), children: [
+                    for (final c in list)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Semantics(
+                          selected: c.name == category?.name,
+                          child: Tile(
+                            color: c.name == category?.name ? s.b : s.soft,
+                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                            onTap: () => setState(() => _open = c.name),
+                            child: DefaultTextStyle.merge(
+                              style: TextStyle(color: c.name == category?.name ? onTint : s.ink),
+                              child: Column(children: [
+                                Icon(c.iconFor(''), size: 22, color: c.name == category?.name ? onTint : s.ink),
+                                const SizedBox(height: 4),
+                                Text(c.name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
                               ]),
                             ),
                           ),
-                        const SizedBox(height: 4),
-                        BigButton('+ Subcategory', fill: s.b, ink: onTint, onTap: () => addSub(category)),
-                      ]),
-              ),
-            ]),
-          ),
-        ]),
+                        ),
+                      ),
+                  ]),
+                ),
+                Expanded(
+                  child: category == null
+                      ? const SizedBox()
+                      : ListView(padding: const EdgeInsets.fromLTRB(12, 0, 20, 16), children: [
+                          Row(children: [
+                            Expanded(child: Text(category.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+                            IconButton(tooltip: 'Edit category', onPressed: () => push(context, CategoryForm(_kind, name: category.name)), icon: const Icon(Icons.edit_rounded)),
+                          ]),
+                          Text('${money(sum())} this month', style: TextStyle(color: s.mute)),
+                          const SizedBox(height: 12),
+                          for (final sub in category.subs)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(16)),
+                                child: Row(children: [
+                                  Expanded(child: Text(sub, style: const TextStyle(fontWeight: FontWeight.w600))),
+                                  Text(money(sum(sub)), style: const TextStyle(fontWeight: FontWeight.w700)),
+                                ]),
+                              ),
+                            ),
+                          const SizedBox(height: 4),
+                          BigButton('+ Subcategory', fill: s.b, ink: onTint, onTap: () => addSub(category)),
+                        ]),
+                ),
+              ]),
+            ),
+          ]),
+        ),
       ),
     );
   }

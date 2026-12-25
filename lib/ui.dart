@@ -23,6 +23,8 @@ class Skin {
 
 const onTint = Color(0xFF111418);
 
+Color tabAccent(BuildContext context) => context.store.skin == 'mint' ? context.skin.a : context.skin.b;
+
 const skins = {
   'pine': Skin('Pine', hero: Color(0xFF24424D), heroMute: Color(0xFFA9BFC6), a: Color(0xFFCFC3F2), b: Color(0xFFCDF267), c: Color(0xFF82D08B), d: Color(0xFFF8EFE7), btn: Color(0xFF24424D)),
   'mint': Skin('Mint', hero: Color(0xFFBFD9CB), onHero: Color(0xFF171A18), heroMute: Color(0xFF45554D), sheet: Color(0xFFF7F6EF), soft: Colors.white, line: Color(0xFFE4E2D6), a: Color(0xFFE8DC84), b: Color(0xFFB5D3C4), c: Color(0xFFDAD5BC), d: Color(0xFFEEECDD), btn: Color(0xFF1F1F1F)),
@@ -430,24 +432,6 @@ class Meter extends StatelessWidget {
       ));
 }
 
-class IconField extends StatelessWidget {
-  const IconField(this.selected, {super.key, required this.onPick});
-  final int selected;
-  final ValueChanged<int> onPick;
-  @override
-  Widget build(BuildContext context) => Item(
-        boxed: true,
-        icon: appIcons[selected],
-        tint: context.skin.a,
-        title: 'Icon',
-        value: 'Change  ›',
-        onTap: () async {
-          final picked = await Navigator.push<int>(context, MaterialPageRoute(builder: (_) => IconScreen(selected)));
-          if (picked != null) onPick(picked);
-        },
-      );
-}
-
 class IconScreen extends StatefulWidget {
   const IconScreen(this.selected, {super.key, this.name = ''});
   final int selected;
@@ -482,8 +466,8 @@ class _IconScreenState extends State<IconScreen> {
           for (final i in icons)
             IconButton(
               tooltip: words[i].replaceAll('_', ' '),
-              isSelected: i == widget.selected,
-              style: IconButton.styleFrom(backgroundColor: i == widget.selected ? s.a : s.soft, foregroundColor: i == widget.selected ? onTint : s.ink),
+              isSelected: appIcons[i] == appIcons[widget.selected],
+              style: IconButton.styleFrom(backgroundColor: appIcons[i] == appIcons[widget.selected] ? s.a : s.soft, foregroundColor: appIcons[i] == appIcons[widget.selected] ? onTint : s.ink),
               onPressed: () => Navigator.pop(context, i),
               icon: Icon(appIcons[i]),
             ),
@@ -721,17 +705,6 @@ class Bars extends StatelessWidget {
             ),
         ]));
   }
-}
-
-List<(String, int)> lastMonths(Store store, bool Function(Txn) test) {
-  final now = DateTime.now();
-  return [
-    for (var i = 5; i >= 0; i--)
-      () {
-        final month = DateTime(now.year, now.month - i);
-        return (monthNames[month.month - 1].substring(0, 3), inMonth(store.txns, month).where((t) => t.kind == TxnKind.expense && test(t)).fold(0, (s, t) => s + t.amount));
-      }(),
-  ];
 }
 
 class PickRow extends StatelessWidget {
