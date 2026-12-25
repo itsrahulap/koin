@@ -7,11 +7,9 @@ import 'accounts.dart';
 import 'add.dart';
 import 'home.dart';
 
-Future<void> markPaid(BuildContext context, Account card, CardStatus status) => guard(context, () => context.store.saveAccount(card.paid(status.statementDate)));
-
 void payCard(BuildContext context, Account card, CardStatus status) {
-  final banks = group(context.store, false);
-  if (banks.isEmpty) return toast(context, 'Add a bank first');
+  final banks = [...group(context.store, AccountType.bank), ...group(context.store, AccountType.cash)];
+  if (banks.isEmpty) return toast(context, 'Add a bank or cash first');
   final owed = status.billed > 0 ? status.billed : status.outstanding;
   addEntry(context, kind: TxnKind.transfer, from: banks.first.id, to: card.id, amount: owed > 0 ? owed : null);
 }
@@ -89,7 +87,7 @@ class _CardStackScreenState extends State<CardStackScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.skin, store = context.store;
-    final cards = group(store, true);
+    final cards = group(store, AccountType.card);
     if (cards.isEmpty) {
       return Sheet(title: 'Credit cards', children: [
         const Text('No cards yet.'),
@@ -113,7 +111,7 @@ class _CardStackScreenState extends State<CardStackScreen> {
       header: [
         Row(children: [
           IconButton(tooltip: 'Back', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
-          Expanded(child: Text('Spent ${money(-groupTotal(store, true))}', textAlign: TextAlign.center)),
+          Expanded(child: Text('Spent ${money(-groupTotal(store, AccountType.card))}', textAlign: TextAlign.center)),
           IconButton(tooltip: 'Add card', onPressed: () => push(context, const AccountForm(type: AccountType.card)), icon: const Icon(Icons.add_rounded)),
         ]),
         SizedBox(
@@ -161,7 +159,6 @@ class _CardStackScreenState extends State<CardStackScreen> {
         DueCheck(card, status),
         const SizedBox(height: 22),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          action(Icons.check_rounded, 'Mark paid', status.billed > 0 ? () => markPaid(context, card, status) : null),
           action(Icons.account_balance_wallet_rounded, 'Pay now', () => payCard(context, card, status), main: true),
           action(Icons.add_rounded, 'Add spend', () => addEntry(context, from: card.id)),
         ]),
@@ -233,7 +230,6 @@ class CardScreen extends StatelessWidget {
                   if (status.billed > 0) Text('Due ${shortDate(status.dueDate)}', style: TextStyle(fontSize: 12, color: s.heroMute)),
                 ]),
               ),
-              if (status.billed > 0) IconButton(tooltip: 'Mark paid', onPressed: () => markPaid(context, card, status), icon: Icon(Icons.check_circle_outline_rounded, color: s.onHero)),
               FilledButton(style: FilledButton.styleFrom(backgroundColor: s.b, foregroundColor: onTint), onPressed: () => payCard(context, card, status), child: const Text('Pay')),
             ]),
           ),
@@ -244,7 +240,7 @@ class CardScreen extends StatelessWidget {
         const SizedBox(height: 18),
         Row(children: [
           stat(Icons.credit_card_rounded, money(status.outstanding), 'Spent'),
-          stat(Icons.calendar_today_rounded, status.billed > 0 ? '$left' : '–', 'Days left'),
+          stat(Icons.calendar_today_rounded, status.billed > 0 ? '${left.abs()}' : '–', status.billed > 0 && left < 0 ? 'Days late' : 'Days left'),
         ]),
         const Heading('Since the last bill'),
         if (parts.isNotEmpty)

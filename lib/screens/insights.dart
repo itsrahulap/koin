@@ -60,9 +60,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
             Tile(
               color: s.soft,
               width: (box.maxWidth - 12) / 2,
-              onTap: () => push(context, CategoryDetailScreen(e.key)),
+              onTap: () => push(context, CategoryDetailScreen(e.key, span: span)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                CircleAvatar(radius: 24, backgroundColor: colour(e.key, i), child: Text('${e.value * 100 ~/ total}%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: i % 6 >= 4 ? s.sheet : onTint))),
+                CircleAvatar(radius: 24, backgroundColor: colour(e.key, i), child: Text('${total == 0 ? 0 : e.value * 100 ~/ total}%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: i % 6 >= 4 ? s.sheet : onTint))),
                 const SizedBox(height: 14),
                 Text(e.key, maxLines: 1, overflow: TextOverflow.ellipsis),
                 Text(money(-e.value), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -77,20 +77,24 @@ class _InsightsScreenState extends State<InsightsScreen> {
 }
 
 class CategoryDetailScreen extends StatelessWidget {
-  const CategoryDetailScreen(this.name, {super.key});
+  const CategoryDetailScreen(this.name, {super.key, this.span});
   final String name;
+  final Span? span;
 
   @override
   Widget build(BuildContext context) {
     final s = context.skin, store = context.store;
     final today = dateOnly(DateTime.now());
-    final spends = inMonth(store.txns, today).where((t) => t.kind == TxnKind.expense && t.category == name).toList();
+    final period = span ?? Span.of(Range.month, 0, today, today);
+    final within = period.range == Range.all ? store.txns : store.txns.where((t) => period.contains(t.date)).toList();
+    final current = period.range == Range.month && period.contains(today);
+    final spends = within.where((t) => t.kind == TxnKind.expense && t.category == name).toList();
     final subs = <String, int>{};
     for (final t in spends) {
       subs[t.sub.isEmpty ? 'No subcategory' : t.sub] = (subs[t.sub.isEmpty ? 'No subcategory' : t.sub] ?? 0) + t.amount;
     }
-    final budget = store.budgets.where((b) => b.categories.length == 1 && b.categories.first == name).firstOrNull;
-    final ordered = byCategory(inMonth(store.txns, today)).keys.toList();
+    final budget = current ? store.budgets.where((b) => b.categories.length == 1 && b.categories.first == name).firstOrNull : null;
+    final ordered = byCategory(within).keys.toList();
     final next = ordered.length > 1 ? ordered[(ordered.indexOf(name) + 1) % ordered.length] : null;
     Widget fact(String label, String value) => Padding(
           padding: const EdgeInsets.only(bottom: 18),
@@ -104,7 +108,7 @@ class CategoryDetailScreen extends StatelessWidget {
       action: '+ Add spend',
       onAction: () => addEntry(context),
       children: [
-        Text(monthNames[today.month - 1], style: TextStyle(color: s.mute)),
+        Text(period.label, style: TextStyle(color: s.mute)),
         const SizedBox(height: 16),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
@@ -132,7 +136,7 @@ class CategoryDetailScreen extends StatelessWidget {
         const Heading('Compare months'),
         Bars(lastMonths(store, (t) => t.category == name)),
         const SizedBox(height: 20),
-        if (next != null) BigButton('Next: $next', onTap: () => Navigator.pushReplacement(context, MaterialPageRoute<void>(builder: (_) => CategoryDetailScreen(next)))),
+        if (next != null) BigButton('Next: $next', onTap: () => Navigator.pushReplacement(context, MaterialPageRoute<void>(builder: (_) => CategoryDetailScreen(next, span: span)))),
       ],
     );
   }

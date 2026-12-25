@@ -46,6 +46,11 @@ class Store extends ChangeNotifier {
     final rows = await db.query('records');
     store._apply(rows);
     if (!rows.any((r) => r['kind'] == 'setting' && r['id'] == 'budgets')) await store.seedBudgets();
+    if (store.accountsOf(AccountType.cash).isEmpty) await store.saveAccount(Account(id: 'cash', name: 'Cash', type: AccountType.cash));
+    if (!rows.any((r) => r['kind'] == 'categories') && store._txns.isNotEmpty) {
+      store._addCategoriesOf(store._txns.values, expenseCategories, incomeCategories);
+      await store._saveCategories();
+    }
     return store;
   }
 
@@ -199,19 +204,25 @@ class Store extends ChangeNotifier {
     return true;
   }
 
-  Txn _matched(Txn t, List<Category> expense, List<Category> income) {
+  Txn _matched(Txn t, List<Category> expense, List<Category> income, {bool keep = false}) {
     if (t.kind == TxnKind.transfer) return t;
     bool same(String a, String b) => a.trim().toLowerCase() == b.trim().toLowerCase();
     final found = (t.kind == TxnKind.income ? income : expense).where((c) => same(c.name, t.category)).firstOrNull;
-    final category = found?.name ?? 'Other';
-    final sub = found?.subs.where((s) => same(s, t.sub)).firstOrNull ?? '';
+    final category = found?.name ?? (keep && t.category.trim().isNotEmpty ? t.category.trim() : 'Other');
+    final sub = found?.subs.where((s) => same(s, t.sub)).firstOrNull ?? (keep ? t.sub.trim() : '');
     if (category == t.category && sub == t.sub) return t;
     return Txn(id: t.id, kind: t.kind, amount: t.amount, date: t.date, accountId: t.accountId, toAccountId: t.toAccountId, category: category, sub: sub, note: t.note, salary: t.salary);
   }
 
   Future<int> importAll(List<Account> accounts, List<Txn> txns) async {
     final known = {for (final id in _txns.keys) id.toLowerCase()};
-    final fresh = [for (final t in txns) if (!known.contains(t.id.toLowerCase())) _matched(t, expenseCategories, incomeCategories)];
+    final expense = [...expenseCategories], income = [...incomeCategories];
+    final fresh = <Txn>[];
+    for (final t in txns.where((t) => !known.contains(t.id.toLowerCase()))) {
+      final matched = _matched(t, expense, income, keep: true);
+      _addCategoriesOf([matched], expense, income);
+      fresh.add(matched);
+    }
     final needed = {for (final t in fresh) ...[t.accountId, t.toAccountId]};
     await _atomically(() async {
       for (final a in accounts) {
@@ -220,6 +231,9 @@ class Store extends ChangeNotifier {
       for (final t in fresh) {
         await saveTxn(t);
       }
+      expenseCategories = expense;
+      incomeCategories = income;
+      await _saveCategories();
     });
     return fresh.length;
   }
@@ -393,7 +407,7 @@ class Store extends ChangeNotifier {
 
   Future<void> payBill(Bill b, {DateTime? on, int? amount}) => _atomically(() async {
     final date = on ?? DateTime.now();
-    await saveTxn(Txn(kind: TxnKind.expense, amount: amount ?? b.amount, date: date, accountId: b.accountId, category: 'Bills', note: b.name));
+    await saveTxn(Txn(kind: TxnKind.expense, amount: amount ?? b.amount, date: date, accountId: b.accountId, category: expenseCategories.any((c) => c.name == 'Bills') ? 'Bills' : 'Other', note: b.name));
     if (b.everyMonths == 0) {
       await saveBill(Bill(id: b.id, name: b.name, amount: b.amount, due: b.due, everyMonths: 0, anchorDay: b.anchorDay, accountId: b.accountId, autopay: b.autopay, subscription: b.subscription, paidOn: date));
     } else {
@@ -501,6 +515,7 @@ class Store extends ChangeNotifier {
         'categories': {'expense': [for (final c in expenseCategories) c.toJson()], 'income': [for (final c in incomeCategories) c.toJson()]},
         'home': {'order': homeOrder, 'hidden': [...homeHidden], 'accounts': [...balanceAccounts]},
         'theme': themeMode.name,
+        'skin': skin,
         'accountOrder': accountOrder,
         'widgetBudgets': widgetBudgets,
       });
@@ -514,6 +529,7 @@ class Store extends ChangeNotifier {
     final List<Category> expense, income;
     final List<String> order, hidden, shown, arranged, widgeted;
     final ThemeMode theme;
+    final String? look;
     try {
       final j = jsonDecode(source) as Map<String, Object?>;
       if (j['format'] != 'hisab-backup' || j['version'] != 1) throw const FormatException('This backup is from a different app or version');
@@ -531,6 +547,7 @@ class Store extends ChangeNotifier {
       hidden = (home['hidden'] as List).cast<String>().toList();
       shown = (home['accounts'] as List).cast<String>().toList();
       theme = ThemeMode.values.byName(j['theme'] as String);
+      look = j['skin'] as String?;
       arranged = ((j['accountOrder'] as List?) ?? const []).cast<String>().toList();
       widgeted = ((j['widgetBudgets'] as List?) ?? const []).cast<String>().toList();
     } on FormatException {
@@ -570,9 +587,11 @@ class Store extends ChangeNotifier {
       incomeCategories = _merged(income, own(incomeCategories, defaultIncomeCategories));
       _addCategoriesOf(_txns.values, expenseCategories, incomeCategories);
       await _saveCategories();
+      await runRecurring();
       if (widgeted.isNotEmpty) await saveWidgetBudgets(widgeted);
       await saveHome(order: order, hidden: hidden.toSet(), accounts: shown.toSet().intersection(_accounts.keys.toSet()));
       await setTheme(theme);
+      if (look != null) await saveSkin(look);
       if (arranged.isNotEmpty) await _saveAccountOrder(arranged);
     });
     return added;

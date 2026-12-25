@@ -59,12 +59,17 @@ class _BillFormState extends State<BillForm> {
     final accounts = store.accounts;
     if (accounts.isEmpty) return const Sheet(title: 'Bill', children: [Text('Add a bank first.')]);
     final account = accounts.any((a) => a.id == _account) ? _account! : accounts.first.id;
-    Future<void> save() async {
+    Bill? draft() {
       final amount = parseMoney(_amount.text) ?? 0;
-      if (_name.text.trim().isEmpty || amount <= 0) return toast(context, 'Enter a name and an amount');
-      final next = Bill(
+      if (_name.text.trim().isEmpty || amount <= 0) return null;
+      return Bill(
           id: b?.id, name: _name.text.trim(), amount: amount, due: _due, everyMonths: _monthly ? (b != null && b.everyMonths > 0 ? b.everyMonths : 1) : 0,
-          anchorDay: b != null && b.due == _due ? b.anchorDay : _due.day, accountId: account, autopay: b?.autopay ?? false, subscription: b?.subscription ?? false, paidOn: b?.paidOn);
+          anchorDay: b != null && b.due == _due ? b.anchorDay : _due.day, accountId: account, autopay: b?.autopay ?? false, subscription: b?.subscription ?? false, paidOn: _monthly ? null : b?.paidOn);
+    }
+
+    Future<void> save() async {
+      final next = draft();
+      if (next == null) return toast(context, 'Enter a name and an amount');
       if (await guard(context, () => store.saveBill(next)) && context.mounted) Navigator.pop(context);
     }
 
@@ -93,9 +98,11 @@ class _BillFormState extends State<BillForm> {
       if (b != null && b.paidOn == null)
           TextButton(
             onPressed: () async {
-              if (_paying || !await confirm(context, 'Pay ${money(b.amount)} for ${b.name}?', 'Pay') || !context.mounted) return;
+              final next = draft();
+              if (next == null) return toast(context, 'Enter a name and an amount');
+              if (_paying || !await confirm(context, 'Pay ${money(next.amount)} for ${next.name} from ${store.account(next.accountId)?.label}?', 'Pay') || !context.mounted) return;
               _paying = true;
-              if (await guard(context, () => store.payBill(b)) && context.mounted) Navigator.pop(context);
+              if (await guard(context, () => store.payBill(next)) && context.mounted) Navigator.pop(context);
               _paying = false;
             },
             child: const Text('Pay now'),

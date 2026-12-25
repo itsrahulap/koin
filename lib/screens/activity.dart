@@ -47,7 +47,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final span = _range == Range.all ? Span(Range.all, all.isEmpty ? today : dateOnly(all.last.date), newest) : Span.of(_range, 0, _at, _at);
     final matching = all.where((t) {
       final account = store.account(t.accountId);
-      if (_source != 0 && (account == null || isCard(account) != (_source == 2))) return false;
+      if (_source != 0 && account?.type != sources[_source - 1]) return false;
       if (_category != null && t.category != _category) return false;
       return query.isEmpty || '${t.category} ${t.sub} ${t.note} ${account?.label}'.toLowerCase().contains(query);
     }).toList();
@@ -62,15 +62,15 @@ class _ActivityScreenState extends State<ActivityScreen> {
     String heading(DateTime d) => byMonth ? '${monthNames[d.month - 1]} ${d.year}' : (d == today ? 'Today' : dayText(d));
 
     final children = <Widget>[
-      Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        Chips(const ['All', 'Bank', 'Card'], selected: {_source}, onPick: (i) => setState(() => _source = i)),
-        PopupMenuButton<String>(
-          tooltip: 'Filter by category',
-          onSelected: (v) => setState(() => _category = v.isEmpty ? null : v),
-          itemBuilder: (_) => [const PopupMenuItem(value: '', child: Text('All categories')), for (final n in names) PopupMenuItem(value: n, child: Text(n))],
-          child: Chip(label: Text('${_category ?? 'Category'} ▾'), shape: const StadiumBorder()),
+      Chips(const ['All', 'Bank', 'Cash', 'Card'], selected: {_source}, onPick: (i) => setState(() => _source = i)),
+      if (names.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Chips(names, selected: {names.indexOf(_category ?? '')}, tint: s.a, onPick: (i) => setState(() => _category = _category == names[i] ? null : names[i])),
+          ),
         ),
-      ]),
       if (rows.isEmpty) Padding(padding: const EdgeInsets.all(32), child: Text('No entries', textAlign: TextAlign.center, style: TextStyle(color: s.mute))),
       for (final row in rows.take(400))
         if (row is DateTime)
@@ -101,7 +101,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
       final name = _range == Range.month ? monthNames[before.start.month - 1] : 'the ${_range.name} before';
       if (then != 0) compare = ' · ${money((spent - then).abs())} ${spent > then ? 'more' : 'less'} than $name';
     }
-    final pushed = Navigator.canPop(context);
+    final pushed = ModalRoute.of(context)?.canPop ?? false;
 
     return HeroPage(
       bottom: pushed ? SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(48, 6, 48, 10), child: BigButton('Add spend', onTap: () => addEntry(context)))) : null,

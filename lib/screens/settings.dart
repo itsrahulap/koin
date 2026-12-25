@@ -58,11 +58,11 @@ class SettingsScreen extends StatelessWidget {
       const SizedBox(height: 16),
       for (final (i, (icon, label, tap)) in [
         (Icons.palette_rounded, 'Theme', () => push(context, const ThemeScreen())),
-        (Icons.account_balance_rounded, 'Banks & cards', () => push(context, const BanksScreen())),
+        (Icons.account_balance_rounded, 'Accounts', () => push(context, const BanksScreen())),
         (Icons.category_rounded, 'Categories', () => push(context, const CategoriesScreen())),
         (Icons.receipt_long_rounded, 'Bills', () => push(context, const BillsScreen())),
         (Icons.upload_file_rounded, 'Import data', () => _import(context)),
-        (Icons.download_rounded, 'Export backup', () => _export(context)),
+        if (Theme.of(context).platform != TargetPlatform.iOS) (Icons.download_rounded, 'Export backup', () => _export(context)),
       ].indexed)
         Item(boxed: true, icon: icon, tint: s.tints[i % 4], title: label, onTap: tap),
     ]);

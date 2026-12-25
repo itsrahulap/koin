@@ -6,6 +6,7 @@ import '../ui.dart';
 import 'add.dart';
 import 'bills.dart';
 import 'card.dart';
+import 'home.dart';
 
 class BanksScreen extends StatelessWidget {
   const BanksScreen({super.key, this.setup = false});
@@ -14,7 +15,7 @@ class BanksScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.skin, store = context.store;
-    final banks = group(store, false), cards = group(store, true);
+    final cards = group(store, AccountType.card);
     final first = cards.firstOrNull;
     Widget round(String label, String value, Color color, Widget child, VoidCallback onTap) => SizedBox(
           width: 84,
@@ -30,7 +31,7 @@ class BanksScreen extends StatelessWidget {
           ),
         );
     return Sheet(
-      title: 'Banks & cards',
+      title: 'Accounts',
       bottom: setup ? Padding(padding: const EdgeInsets.all(20), child: BigButton('Done', onTap: () => Navigator.pop(context))) : null,
       children: [
         if (first != null)
@@ -50,16 +51,19 @@ class BanksScreen extends StatelessWidget {
               ]),
             ]),
           ),
-        Heading('Banks', more: money(groupTotal(store, false))),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            round('Add', '', s.ink, const Icon(Icons.add_rounded), () => push(context, const AccountForm(type: AccountType.bank))),
-            for (final (i, a) in banks.indexed)
-              round(i == 0 ? '${a.label} ★' : a.label, money(balanceNow(a, store.txns)), s.tints[i % 4], Text(a.label.characters.take(2).toString().toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w700)), () => push(context, AccountForm(account: a))),
-          ]),
-        ),
-        Heading('Credit cards', more: money(groupTotal(store, true))),
+        for (final type in [AccountType.bank, AccountType.cash]) ...[
+          Heading(type == AccountType.bank ? 'Banks' : 'Cash', more: money(groupTotal(store, type))),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (type != AccountType.cash) round('Add', '', s.ink, const Icon(Icons.add_rounded), () => push(context, AccountForm(type: type))),
+              for (final (i, a) in group(store, type).indexed)
+                round(i == 0 ? '${a.label} ★' : a.label, money(balanceNow(a, store.txns)), s.tints[(i + (type == AccountType.cash ? 1 : 0)) % 4],
+                    type == AccountType.cash ? const Icon(Icons.payments_rounded) : Text(a.label.characters.take(2).toString().toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w700)), () => push(context, AccountForm(account: a))),
+            ]),
+          ),
+        ],
+        Heading('Credit cards', more: money(groupTotal(store, AccountType.card))),
         for (final (i, a) in cards.indexed)
           Item(
             boxed: true,
@@ -104,11 +108,10 @@ class AccountForm extends StatefulWidget {
 class _AccountFormState extends State<AccountForm> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController(), _balance = TextEditingController(), _limit = TextEditingController(), _statement = TextEditingController(text: '1'), _due = TextEditingController(text: '5'), _last4 = TextEditingController();
-  var _moved = 0;
   var _loaded = false;
-  String _prefill = '';
 
-  bool get _card => (widget.account?.type ?? widget.type) == AccountType.card;
+  AccountType get _type => widget.account?.type ?? widget.type;
+  bool get _card => _type == AccountType.card;
 
   @override
   void didChangeDependencies() {
@@ -116,10 +119,7 @@ class _AccountFormState extends State<AccountForm> {
     final a = widget.account;
     if (_loaded || a == null) return;
     _loaded = true;
-    final current = balanceNow(a, context.store.txns);
-    _moved = current - a.opening;
     _name.text = a.name;
-    _balance.text = _prefill = plain(_card ? -current : current);
     _limit.text = plain(a.limit);
     _statement.text = '${a.statementDay}';
     _due.text = '${a.dueDay}';
@@ -137,12 +137,12 @@ class _AccountFormState extends State<AccountForm> {
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     final entered = parseMoney(_balance.text) ?? 0;
-    final current = _card ? -(_balance.text == _prefill ? entered : entered.abs()) : entered;
     final a = widget.account;
-    final next = Account(
-        id: a?.id, name: _name.text.trim(), type: a?.type ?? widget.type, opening: current - _moved,
+    var next = Account(
+        id: a?.id, name: _name.text.trim(), type: a?.type ?? widget.type, opening: a?.opening ?? (_card ? -entered.abs() : entered),
         limit: _card ? parseMoney(_limit.text) ?? 0 : 0, statementDay: _card ? int.parse(_statement.text) : 1, dueDay: _card ? int.parse(_due.text) : 1,
         last4: _last4.text.trim(), shortName: a?.shortName ?? '', icon: a?.icon, color: a?.color, paidStatement: a?.paidStatement, dueAmount: a?.dueAmount, dueFor: a?.dueFor);
+    if (a == null && _card) next = next.billed(0, cardStatus(next, const [], DateTime.now()).statementDate);
     if (await guard(context, () => context.store.saveAccount(next)) && mounted) Navigator.pop(context);
   }
 
@@ -156,7 +156,7 @@ class _AccountFormState extends State<AccountForm> {
     String? day(String v) => (int.tryParse(v) ?? 0) >= 1 && int.parse(v) <= 31 ? null : 'Enter 1 to 31';
     String? amount(String v) => v.isEmpty || parseMoney(v) != null ? null : 'Enter a number';
     const number = TextInputType.numberWithOptions(decimal: true, signed: true);
-    final first = a != null && group(store, _card).firstOrNull?.id == a.id;
+    final first = a != null && group(store, _type).firstOrNull?.id == a.id;
     Future<void> remove() async {
       if (!await confirm(context, 'Delete ${a!.label}?', 'Delete') || !context.mounted) return;
       var gone = false;
@@ -166,15 +166,27 @@ class _AccountFormState extends State<AccountForm> {
     }
 
     return Sheet(
-      title: '${a == null ? 'New' : 'Edit'} ${_card ? 'card' : 'bank'}',
-      onDelete: a == null ? null : remove,
+      title: '${a == null ? 'New' : 'Edit'} ${_card ? 'card' : _type.name}',
+      onDelete: a == null || _type == AccountType.cash ? null : remove,
       bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Save', onTap: _save)),
       children: [
+        if (a != null) ...[
+          Tile(
+            color: context.skin.a,
+            padding: const EdgeInsets.all(18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_card ? 'Spent' : 'Balance', style: const TextStyle(fontSize: 12)),
+              Amount(balanceNow(a, store.txns), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700)),
+              const Text('Changes only through transactions.', style: TextStyle(fontSize: 12)),
+            ]),
+          ),
+          const SizedBox(height: 16),
+        ],
         Form(
           key: _form,
           child: Column(children: [
             field(_name, 'Name', check: (v) => v.isEmpty ? 'Enter a name' : null),
-            field(_balance, _card ? 'Amount spent' : 'Current balance', keyboard: number, check: amount),
+            if (a == null) field(_balance, _card ? 'Amount already spent' : 'Opening balance', keyboard: number, check: amount),
             if (_card) ...[
               field(_limit, 'Credit limit', keyboard: number, check: amount),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -183,7 +195,7 @@ class _AccountFormState extends State<AccountForm> {
                 Expanded(child: field(_due, 'Due day', keyboard: TextInputType.number, check: day)),
               ]),
             ],
-            field(_last4, 'Last 4 digits (optional)', keyboard: TextInputType.number),
+            if (_type != AccountType.cash) field(_last4, 'Last 4 digits (optional)', keyboard: TextInputType.number),
           ]),
         ),
         if (a != null && !first)
@@ -191,6 +203,11 @@ class _AccountFormState extends State<AccountForm> {
             final all = [for (final x in store.accounts) x.id];
             if (await guard(context, () => store.moveAccount(all.indexOf(a.id), 0)) && context.mounted) Navigator.pop(context);
           }, child: const Text('★ Make default')),
+        if (a != null) ...[
+          Heading('Transactions', more: '+ Add', onMore: () => addEntry(context, from: a.id)),
+          for (final t in store.txns.where((t) => t.accountId == a.id || t.toAccountId == a.id).take(100)) txnItem(context, t, boxed: true, onTap: () => addEntry(context, existing: t)),
+          Item(boxed: true, icon: Icons.flag_rounded, tint: context.skin.d, title: 'Opening balance', sub: 'When the account was added', value: money(a.opening)),
+        ],
       ],
     );
   }

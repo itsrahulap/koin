@@ -39,7 +39,7 @@ class HomeScreen extends StatelessWidget {
     final month = inMonth(store.txns, today).toList();
     final spent = sumOf(month, TxnKind.expense);
     final before = sumOf(inMonth(store.txns, DateTime(today.year, today.month - 1)), TxnKind.expense);
-    final banks = group(store, false), cards = group(store, true);
+    final cards = group(store, AccountType.card);
     final categories = byCategory(month);
     final due = <(IconData, String, int, DateTime, Widget)>[
       for (final a in cards)
@@ -48,15 +48,16 @@ class HomeScreen extends StatelessWidget {
         if (b.paidOn == null && b.due.difference(today).inDays <= 30) (Icons.receipt_long_rounded, b.name, b.amount, b.due, const BillsScreen()),
     ]..sort((a, b) => a.$4.compareTo(b.$4));
     final recent = store.txns.take(5).toList();
-    Widget total(String label, int value, Color tint, IconData icon, Widget screen) => Expanded(
+    Widget total(AccountType type, Color tint) => Expanded(
           child: Tile(
             color: tint,
-            onTap: () => push(context, screen),
+            padding: const EdgeInsets.all(12),
+            onTap: () => push(context, const BanksScreen()),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(icon, color: onTint),
+              Icon(sourceIcon(type), color: onTint),
               const SizedBox(height: 14),
-              Text(label, style: const TextStyle(fontSize: 12)),
-              FittedBox(child: Amount(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
+              Text('${type == AccountType.card ? 'Card' : sourceName(type)} · ${group(store, type).length}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+              FittedBox(child: Amount(groupTotal(store, type), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
             ]),
           ),
         );
@@ -68,7 +69,7 @@ class HomeScreen extends StatelessWidget {
         ]),
         const Text('Okay, you spent', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         Amount(spent, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700)),
-        Text(before == 0 ? '${month.length} entries this month' : '${money((spent - before).abs())} ${spent > before ? 'more' : 'less'} than last month', style: TextStyle(fontSize: 12, color: s.heroMute)),
+        Text(before == 0 ? '${month.length} ${month.length == 1 ? 'entry' : 'entries'} this month' : '${money((spent - before).abs())} ${spent > before ? 'more' : 'less'} than last month', style: TextStyle(fontSize: 12, color: s.heroMute)),
         const SizedBox(height: 14),
         Material(
           color: s.onHero.withValues(alpha: 0.12),
@@ -84,11 +85,7 @@ class HomeScreen extends StatelessWidget {
         ),
       ],
       children: [
-        Row(children: [
-          total('Bank · ${banks.length}', groupTotal(store, false), s.a, Icons.account_balance_rounded, const BanksScreen()),
-          const SizedBox(width: 12),
-          total('Credit card · ${cards.length}', groupTotal(store, true), s.d, Icons.credit_card_rounded, const BanksScreen()),
-        ]),
+        Row(spacing: 8, children: [total(AccountType.bank, s.a), total(AccountType.cash, s.b), total(AccountType.card, s.d)]),
         if (due.isNotEmpty) ...[
           Heading('Bills', more: 'All  ›', onMore: () => push(context, const BillsScreen())),
           SingleChildScrollView(

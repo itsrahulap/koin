@@ -329,19 +329,15 @@ class Budget {
 }
 
 List<Budget> defaultBudgets() {
-  Budget budget(int n, String name, int rupees, int icon, int color, Set<String> categories, {Period period = Period.month, DateTime? start, DateTime? end}) =>
-      Budget(id: 'kosh-b$n', name: name, limit: rupees * 100, icon: icon, color: color, period: period, start: start ?? DateTime(2026), end: end, categories: categories);
+  Budget budget(int n, String name, int rupees, int icon, int color, Set<String> categories) =>
+      Budget(id: 'koin-b$n', name: name, limit: rupees * 100, icon: icon, color: color, start: DateTime(2026), categories: categories);
   return [
-    budget(1, 'Total', 12500, 35, 17, {'Food & Drinks', 'Transport', 'Shopping', 'Housing', 'Bills', 'Vehicle', 'Leisure', 'Family', 'Other', 'Giving/Long time'}),
-    budget(2, 'Food', 4000, 57, 2, {'Food & Drinks/Restaurant', 'Food & Drinks/Daily Food', 'Food & Drinks/Delivery'}, start: DateTime(2025, 6)),
-    budget(3, 'Splits', 3000, 62, 34, {'Split'}, period: Period.year),
-    budget(4, 'Groceries', 500, 63, 27, {'Food & Drinks/Groceries'}),
-    budget(5, 'Bills', 800, 64, 35, {'Bills'}),
-    budget(6, 'Travel', 1700, 61, 17, {'Transport'}),
-    budget(7, 'Shopping', 2000, 16, 0, {'Shopping'}),
-    budget(8, 'Rent', 3500, 1, 24, {'Housing'}, start: DateTime(2024, 9)),
-    budget(9, 'Giving', 30000, 6, 16, {'Giving/Family', 'Giving/Friends', 'Giving/Monu', 'Giving/Splits', 'Giving/Long time', 'Giving/'}, period: Period.once, start: DateTime(2024, 6), end: DateTime(2030, 12, 31)),
-    budget(10, 'Home', 145000, 35, 19, {'Giving/Home'}, period: Period.once, start: DateTime(2026, 6), end: DateTime(2040, 7, 31)),
+    budget(1, 'Monthly total', 30000, 35, 17, {}),
+    budget(2, 'Food', 8000, 0, 1, {'Food & Drinks'}),
+    budget(3, 'Transport', 3000, 22, 14, {'Transport'}),
+    budget(4, 'Shopping', 4000, 2, 2, {'Shopping'}),
+    budget(5, 'Bills', 3000, 4, 9, {'Bills'}),
+    budget(6, 'Entertainment', 2000, 59, 10, {'Entertainment'}),
   ];
 }
 
@@ -368,27 +364,28 @@ class Category {
 }
 
 const defaultExpenseCategories = [
-  Category('Food & Drinks', 0, 1, ['Restaurant', 'Daily Food', 'Groceries', 'Delivery'], {'Restaurant': [36, 10], 'Daily Food': [37, 16], 'Groceries': [38, 7], 'Delivery': [39, 0]}),
-  Category('Split', 11, 17),
-  Category('Transport', 22, 14, ['Taxi', 'Long Distance', 'Public'], {'Taxi': [40, 9], 'Long Distance': [41, 3], 'Public': [22, 10]}),
-  Category('Shopping', 2, 2, ['Clothing', 'Electronics'], {'Clothing': [32, 6], 'Electronics': [28, 9]}),
-  Category('Housing', 1, 0, ['Rent'], {'Rent': [42, 7]}),
-  Category('Bills', 4, 32, ['Healthcare', 'Taxes', 'Recharge', 'Electricity', 'Subscriptions', 'Internet'],
-      {'Healthcare': [46, 1], 'Taxes': [47, 5], 'Recharge': [44, 0], 'Electricity': [30, 16], 'Subscriptions': [8, 9], 'Internet': [45, 10]}),
-  Category('Vehicle', 3, 19, ['Fuel'], {'Fuel': [48, 1]}),
-  Category('Savings', 50, 13),
-  Category('Leisure', 8, 2, ['Entertainment', 'Vacations', 'Hobbies'], {'Entertainment': [51, 10], 'Vacations': [53, 9], 'Hobbies': [52, 2]}),
-  Category('Family', 6, 7),
-  Category('Giving', 7, 7, ['Home', 'Family', 'Friends', 'Monu', 'Splits', 'Long time'],
-      {'Home': [11, 17], 'Family': [1, 21], 'Friends': [54, 7], 'Monu': [50, 8], 'Splits': [55, 16], 'Long time': [56, 17]}),
+  Category('Food & Drinks', 0, 1, ['Groceries', 'Restaurant', 'Snacks', 'Delivery']),
+  Category('Transport', 22, 14, ['Fuel', 'Public transport', 'Taxi', 'Parking']),
+  Category('Shopping', 2, 2, ['Clothing', 'Electronics', 'Household']),
+  Category('Housing', 1, 0, ['Rent', 'Maintenance']),
+  Category('Bills', 4, 9, ['Electricity', 'Water', 'Gas', 'Internet', 'Phone']),
+  Category('Health', 23, 7, ['Medicine', 'Doctor', 'Fitness']),
+  Category('Education', 24, 3, ['Fees', 'Books']),
+  Category('Entertainment', 59, 10, ['Movies', 'Subscriptions', 'Hobbies']),
+  Category('Travel', 21, 6, ['Flights', 'Hotels']),
+  Category('Family', 156, 12, ['Kids', 'Gifts', 'Donations']),
+  Category('Personal care', 112, 15),
+  Category('Insurance', 153, 13, ['Health', 'Vehicle', 'Life']),
   Category('Other', 5, 5),
 ];
 
 const defaultIncomeCategories = [
+  Category('Salary', 13, 4),
+  Category('Business', 137, 3),
+  Category('Interest', 10, 6),
+  Category('Gifts', 14, 12),
+  Category('Refunds', 146, 14),
   Category('Other', 5, 5),
-  Category('Salary', 16, 27),
-  Category('Credit Card', 17, 25, ['Ruppey', 'EMI']),
-  Category('Gifts', 14, 31),
 ];
 
 List<Category> expenseCategories = [...defaultExpenseCategories];

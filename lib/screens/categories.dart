@@ -92,7 +92,8 @@ class _CategoryFormState extends State<CategoryForm> {
       if (name.isEmpty || name.contains('/')) return toast(context, 'Enter a name without /');
       if (list.any((c) => c.name.toLowerCase() == name.toLowerCase() && c.name != _saved)) return toast(context, 'That name is taken');
       final next = category?.copyWith(name: name, iconIndex: icon) ?? Category(name, icon, list.length % appColors.length);
-      if (await guard(context, () => store.saveCategory(widget.kind, category == null ? null : index, next)) && mounted) setState(() => _saved = name);
+      if (!await guard(context, () => store.saveCategory(widget.kind, category == null ? null : index, next)) || !mounted) return;
+      setState(() => _saved = name);
       if (category == null && context.mounted) toast(context, 'Saved. You can add subcategories now.');
     }
 

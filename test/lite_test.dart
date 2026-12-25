@@ -29,9 +29,9 @@ void main() {
     final store = Store();
     await store.saveAccount(Account(id: 'b', name: 'b', type: AccountType.bank, opening: 1000));
     await store.saveAccount(Account(id: 'c', name: 'c', type: AccountType.card));
-    expect(lastPaidByCard(store), false);
+    expect(lastSource(store), AccountType.bank);
     await store.saveTxn(Txn(kind: TxnKind.expense, amount: 300, date: DateTime(2026, 12, 1), accountId: 'c'));
-    expect((groupTotal(store, false), groupTotal(store, true), lastPaidByCard(store)), (1000, -300, true));
+    expect((groupTotal(store, AccountType.bank), groupTotal(store, AccountType.cash), groupTotal(store, AccountType.card), lastSource(store)), (1000, 0, -300, AccountType.card));
     expect((money(-485200), parseMoney('4,852.5'), parseMoney('abc')), ('- ₹4 852', 485250, null));
   });
   test('chart buckets cover each period', () {
@@ -40,5 +40,16 @@ void main() {
     expect((count(Range.day), count(Range.week), count(Range.month), count(Range.year)), (7, 7, 31, 12));
     expect(bucketsOf(Span(Range.all, DateTime(2026, 7, 9), at)).length, 6);
     expect(bucketsOf(Span(Range.all, DateTime(2023, 1, 1), at)).map((b) => b.start.year), [2023, 2024, 2025, 2026]);
+  });
+  test('imports keep new categories, backups keep the theme', () async {
+    final store = Store();
+    await store.saveAccount(Account(id: 'b', name: 'b', type: AccountType.bank));
+    await store.importAll(const [], [Txn(id: 'x', kind: TxnKind.expense, amount: 1, date: DateTime(2026), accountId: 'b', category: 'Dining', sub: 'Lunch')]);
+    expect((store.txns.single.category, store.txns.single.sub), ('Dining', 'Lunch'));
+    expect(expenseCategories.singleWhere((c) => c.name == 'Dining').subs, ['Lunch']);
+    await store.saveSkin('mono');
+    final restored = Store();
+    await restored.importBackup(store.exportBackup());
+    expect(restored.skin, 'mono');
   });
 }

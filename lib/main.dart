@@ -7,6 +7,7 @@ import 'screens/budgets.dart';
 import 'screens/home.dart';
 import 'screens/insights.dart';
 import 'screens/welcome.dart';
+import 'models.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -15,6 +16,7 @@ Future<void> main() async {
   final Store store;
   try {
     store = await Store.open();
+    await store.runRecurring();
   } catch (e) {
     runApp(MaterialApp(home: Scaffold(body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Koin could not read its data. Do not uninstall the app.\n\n$e'))))));
     return;
@@ -50,7 +52,7 @@ class KoinApp extends StatelessWidget {
             title: 'Koin',
             debugShowCheckedModeBanner: false,
             theme: themeOf(skins[store.skin] ?? skins.values.first),
-            home: store.welcomed || store.accounts.isNotEmpty ? const Shell() : const WelcomeScreen(),
+            home: store.welcomed || store.accounts.any((a) => a.type != AccountType.cash) ? const Shell() : const WelcomeScreen(),
           ),
         ),
       );

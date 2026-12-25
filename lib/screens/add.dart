@@ -66,8 +66,9 @@ class _AddScreenState extends State<AddScreen> {
     if (store.accounts.isEmpty) return const Sheet(title: 'New entry', close: true, children: [Text('Add a bank first.')]);
     final expense = _kind == TxnKind.expense;
     final current = store.account(_from);
-    final card = current != null ? isCard(current) : (expense && lastPaidByCard(store) && group(store, true).isNotEmpty) || group(store, false).isEmpty;
-    final options = expense ? group(store, card) : store.accounts;
+    final last = lastSource(store);
+    final source = current?.type ?? (group(store, last).isNotEmpty ? last : store.accounts.first.type);
+    final options = expense ? group(store, source) : store.accounts;
     final from = current?.id ?? options.first.id;
     final others = store.accounts.where((a) => a.id != from).toList();
     final to = others.any((a) => a.id == _to) ? _to : others.firstOrNull?.id;
@@ -77,17 +78,17 @@ class _AddScreenState extends State<AddScreen> {
     Widget accounts(List<Account> list, String? selected, ValueChanged<String> onPick) =>
         Chips([for (final a in list) a.label], selected: {list.indexWhere((a) => a.id == selected)}, tint: s.a, onPick: (i) => setState(() => onPick(list[i].id)));
 
-    Widget choice(bool value, String title, String sub) {
-      final on = card == value;
+    Widget choice(AccountType value, String sub) {
+      final on = source == value;
       final list = group(store, value);
       return ListTile(
         contentPadding: EdgeInsets.zero,
-        enabled: list.isNotEmpty,
+        dense: true,
         selected: on,
         leading: Icon(on ? Icons.check_circle_rounded : Icons.circle_outlined, color: on ? s.ink : s.line, size: 28),
-        title: Text(title, style: TextStyle(fontWeight: FontWeight.w700, color: s.ink)),
-        subtitle: Text(list.isEmpty ? 'None added yet' : sub, style: TextStyle(fontSize: 12, color: s.mute)),
-        onTap: () => setState(() => _from = list.first.id),
+        title: Text(sourceName(value), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: s.ink)),
+        subtitle: Text(list.isEmpty ? 'Tap to add' : sub, style: TextStyle(fontSize: 12, color: s.mute)),
+        onTap: () => list.isEmpty ? push(context, AccountForm(type: value)) : setState(() => _from = list.first.id),
       );
     }
 
@@ -132,8 +133,9 @@ class _AddScreenState extends State<AddScreen> {
           ),
         ),
         if (expense) ...[
-          choice(false, 'Bank', 'Paid straight from your bank'),
-          choice(true, 'Credit card', 'Added to the next bill'),
+          choice(AccountType.bank, 'Paid straight from your bank'),
+          choice(AccountType.cash, 'Paid in notes and coins'),
+          choice(AccountType.card, 'Added to the next bill'),
           const SizedBox(height: 6),
           accounts(options, from, (id) => _from = id),
         ] else ...[

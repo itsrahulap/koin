@@ -34,6 +34,8 @@ void main() {
 
       await load('Roboto', ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf', 'Roboto-Light.ttf', 'Roboto-Black.ttf']);
       await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
+      final symbols = File('/System/Library/Fonts/Apple Symbols.ttf');
+      if (symbols.existsSync()) await (FontLoader('Symbols')..addFont(Future.value(ByteData.sublistView(symbols.readAsBytesSync())))).load();
     });
     debugDisableShadows = false;
     tester.view.devicePixelRatio = 1;
@@ -44,9 +46,10 @@ void main() {
       await store.saveBudget(b);
     }
     final now = DateTime.now();
-    for (final (id, name, opening) in [('b1', 'HDFC', 4820000), ('b2', 'SBI', 2230000), ('b3', 'Slice', 615000)]) {
+    for (final (id, name, opening) in [('b1', 'Main bank', 4820000), ('b2', 'Savings bank', 2230000)]) {
       await store.saveAccount(Account(id: id, name: name, type: AccountType.bank, opening: opening));
     }
+    await store.saveAccount(Account(id: 'w1', name: 'Cash', type: AccountType.cash, opening: 350000));
     await store.saveAccount(Account(id: 'c1', name: 'Visa', type: AccountType.card, limit: 8000000, statementDay: 15, dueDay: 5, last4: '4821', opening: -650000));
     await store.saveAccount(Account(id: 'c2', name: 'Travel card', type: AccountType.card, limit: 5000000, statementDay: 2, dueDay: 20, opening: -120000));
     var n = 0;
@@ -91,7 +94,7 @@ void main() {
           store: store,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
-            theme: themeOf(skins['pine']!),
+            theme: themeOf(skins['pine']!).copyWith(textTheme: themeOf(skins['pine']!).textTheme.apply(fontFamilyFallback: ['Symbols'])),
             initialRoute: pushed ? '/x' : '/',
             routes: {'/': (_) => pushed ? const SizedBox() : screen, if (pushed) '/x': (_) => screen},
           ),
@@ -112,7 +115,7 @@ void main() {
       await tester.runAsync(() async {
         final image = await boundary.toImage(pixelRatio: 2);
         final data = await image.toByteData(format: ui.ImageByteFormat.png);
-        File('design/screens/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+        File('docs/screens/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
       });
     }
 

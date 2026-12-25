@@ -110,17 +110,23 @@ String shortDate(DateTime d) => '${d.day} ${monthNames[d.month - 1].substring(0,
 
 bool isCard(Account a) => a.type == AccountType.card;
 
-List<Account> group(Store store, bool card) => store.accounts.where((a) => isCard(a) == card).toList();
+const sources = [AccountType.bank, AccountType.cash, AccountType.card];
 
-int groupTotal(Store store, bool card) => group(store, card).fold(0, (s, a) => s + balanceNow(a, store.txns));
+String sourceName(AccountType type) => switch (type) { AccountType.bank => 'Bank', AccountType.cash => 'Cash', AccountType.card => 'Credit card' };
 
-bool lastPaidByCard(Store store) {
+IconData sourceIcon(AccountType type) => switch (type) { AccountType.bank => Icons.account_balance_rounded, AccountType.cash => Icons.payments_rounded, AccountType.card => Icons.credit_card_rounded };
+
+List<Account> group(Store store, AccountType type) => store.accountsOf(type);
+
+int groupTotal(Store store, AccountType type) => group(store, type).fold(0, (s, a) => s + balanceNow(a, store.txns));
+
+AccountType lastSource(Store store) {
   for (final t in store.txns) {
     if (t.kind != TxnKind.expense) continue;
     final account = store.account(t.accountId);
-    if (account != null) return isCard(account);
+    if (account != null) return account.type;
   }
-  return false;
+  return sources.firstWhere((type) => group(store, type).isNotEmpty, orElse: () => AccountType.bank);
 }
 
 List<Txn> spendsIn(Store store, DateTime from, DateTime to) => between(store.txns, from, to).where((t) => t.kind == TxnKind.expense).toList();
@@ -216,7 +222,7 @@ class _RiseState extends State<Rise> with SingleTickerProviderStateMixin, Automa
   }
 }
 
-List<Widget> risen(List<Widget> children) => [for (final (i, child) in children.indexed) Rise(i < 12 ? math.min(i, 8) : 0, child)];
+List<Widget> risen(List<Widget> children) => [for (final (i, child) in children.indexed) if (i < 12) Rise(math.min(i, 8), child) else child];
 
 class Amount extends StatelessWidget {
   const Amount(this.value, {super.key, this.style});
@@ -250,7 +256,7 @@ class Sheet extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
                 child: Row(children: [
-                  if (Navigator.canPop(context)) IconButton(tooltip: close ? 'Close' : 'Back', onPressed: () => Navigator.pop(context), icon: Icon(close ? Icons.close_rounded : Icons.arrow_back_rounded)) else const SizedBox(width: 16),
+                  if (ModalRoute.of(context)?.canPop ?? false) IconButton(tooltip: close ? 'Close' : 'Back', onPressed: () => Navigator.pop(context), icon: Icon(close ? Icons.close_rounded : Icons.arrow_back_rounded)) else const SizedBox(width: 16),
                   Expanded(child: Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
                   if (onDelete != null) IconButton(tooltip: 'Delete', onPressed: onDelete, icon: Icon(Icons.delete_outline_rounded, color: s.bad)),
                   if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
@@ -519,8 +525,8 @@ class Segments extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(i == 0 ? 0 : 9, 8, 9, 4),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  SizedBox(
-                    height: 36,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 36),
                     child: Align(
                       alignment: Alignment.bottomCenter,
                       widthFactor: 1,
