@@ -8,6 +8,7 @@ import '../period.dart';
 import '../ui.dart';
 import 'activity.dart';
 import 'add.dart';
+import 'home.dart';
 
 class InsightsScreen extends StatefulWidget {
   const InsightsScreen({super.key});
@@ -236,6 +237,13 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
         line(yearly ? 'Average year' : 'Average month', money(values.fold(0, (a, v) => a + v) ~/ values.length ~/ 100 * 100)),
         line('Highest', values[high] == 0 ? '–' : '${named(buckets[high])} · ${money(values[high])}'),
         line('Entries', '$shown'),
+        Heading('Transactions', more: spends.isEmpty ? null : '${spends.length}'),
+        if (spends.isEmpty) Text('No transactions in this period.', style: TextStyle(color: s.mute)),
+        for (final (i, t) in spends.take(200).indexed) ...[
+          if (i == 0 || dateOnly(t.date) != dateOnly(spends[i - 1].date))
+            Padding(padding: const EdgeInsets.only(top: 8, bottom: 8), child: Text(dateOnly(t.date) == today ? 'Today' : dayText(t.date), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: s.mute))),
+          txnItem(context, t, boxed: true, onTap: () => addEntry(context, existing: t)),
+        ],
       ],
     );
   }
