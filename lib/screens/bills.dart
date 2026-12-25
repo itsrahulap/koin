@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ledger.dart';
 import '../models.dart';
 import '../period.dart';
 import '../ui.dart';
@@ -100,7 +101,10 @@ class _BillFormState extends State<BillForm> {
             onPressed: () async {
               final next = draft();
               if (next == null) return toast(context, 'Enter a name and an amount');
-              if (_paying || !await confirm(context, 'Pay ${money(next.amount)} for ${next.name} from ${store.account(next.accountId)?.label}?', 'Pay') || !context.mounted) return;
+              final today = dateOnly(DateTime.now());
+              final last = between(store.txns, DateTime(today.year, today.month, today.day - 27 * next.everyMonths), today).where((t) => t.kind == TxnKind.expense && t.note == next.name).firstOrNull;
+              final again = last == null ? '' : 'Already paid on ${shortDate(last.date)}. ';
+              if (_paying || !await confirm(context, '${again}Pay ${money(next.amount)} for ${next.name} from ${store.account(next.accountId)?.label}?', 'Pay') || !context.mounted) return;
               _paying = true;
               if (await guard(context, () => store.payBill(next)) && context.mounted) Navigator.pop(context);
               _paying = false;

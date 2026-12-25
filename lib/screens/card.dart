@@ -30,6 +30,8 @@ Future<void> editDue(BuildContext context, Account card, CardStatus status) asyn
   if (entered == null || !context.mounted) return;
   final amount = parseMoney(entered);
   if (amount == null || amount < 0) return toast(context, 'Enter a valid amount');
+  final spent = status.outstanding > 0 ? status.outstanding : 0;
+  if (amount > spent && !(await confirm(context, 'That is more than the ${money(spent)} spent on ${card.label}. Save anyway?', 'Save') && context.mounted)) return;
   await guard(context, () => context.store.saveAccount(card.billed(amount + status.paidSince, status.statementDate)));
 }
 

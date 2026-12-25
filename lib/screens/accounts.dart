@@ -139,9 +139,13 @@ class _AccountFormState extends State<AccountForm> {
     if (!_form.currentState!.validate()) return;
     final entered = parseMoney(_balance.text) ?? 0;
     final a = widget.account;
+    final limit = _card ? parseMoney(_limit.text) ?? 0 : 0;
+    if (a == null && limit > 0 && entered.abs() > limit) {
+      if (!await confirm(context, 'The amount spent is over the limit. Save anyway?', 'Save') || !mounted) return;
+    }
     var next = Account(
         id: a?.id, name: _name.text.trim(), type: a?.type ?? widget.type, opening: a?.opening ?? (_card ? -entered.abs() : entered),
-        limit: _card ? parseMoney(_limit.text) ?? 0 : 0, statementDay: _card ? int.parse(_statement.text) : 1, dueDay: _card ? int.parse(_due.text) : 1,
+        limit: limit, statementDay: _card ? int.parse(_statement.text) : 1, dueDay: _card ? int.parse(_due.text) : 1,
         last4: _last4.text.trim(), shortName: a?.shortName ?? '', icon: a?.icon, color: a?.color, paidStatement: a?.paidStatement, dueAmount: a?.dueAmount, dueFor: a?.dueFor);
     if (a == null && _card) next = next.billed(0, cardStatus(next, const [], DateTime.now()).statementDate);
     if (await guard(context, () => context.store.saveAccount(next)) && mounted) Navigator.pop(context);
@@ -153,7 +157,7 @@ class _AccountFormState extends State<AccountForm> {
     const number = TextInputType.numberWithOptions(decimal: true, signed: true);
     Widget field(TextEditingController c, String label, {TextInputType? keyboard, String? Function(String)? check, int? digits}) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: TextFormField(controller: c, keyboardType: keyboard, inputFormatters: digits != null ? [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(digits)] : (keyboard == number ? moneyInput : null), decoration: InputDecoration(labelText: label), validator: (v) => check?.call((v ?? '').trim())),
+          child: TextFormField(controller: c, autovalidateMode: AutovalidateMode.onUserInteraction, keyboardType: keyboard, inputFormatters: digits != null ? [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(digits)] : (keyboard == number ? moneyInput : null), decoration: InputDecoration(labelText: label), validator: (v) => check?.call((v ?? '').trim())),
         );
     String? day(String v) => (int.tryParse(v) ?? 0) >= 1 && int.parse(v) <= 31 ? null : 'Enter 1 to 31';
     String? amount(String v) => v.isEmpty || parseMoney(v) != null ? null : 'Enter a number';
@@ -186,7 +190,12 @@ class _AccountFormState extends State<AccountForm> {
         Form(
           key: _form,
           child: Column(children: [
-            field(_name, 'Name', check: (v) => v.isEmpty ? 'Enter a name' : null),
+            field(_name, 'Name', check: (v) {
+              if (v.isEmpty) return 'Enter a name';
+              final name = v.toLowerCase();
+              final taken = name != a?.name.toLowerCase() && store.accounts.any((x) => x.id != a?.id && x.name.toLowerCase() == name);
+              return taken ? 'Another account has this name' : null;
+            }),
             if (a == null) field(_balance, _card ? 'Amount already spent' : 'Opening balance', keyboard: number, check: amount),
             if (_card) ...[
               field(_limit, 'Credit limit', keyboard: number, check: amount),

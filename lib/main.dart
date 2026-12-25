@@ -85,9 +85,11 @@ class _ShellState extends State<Shell> {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(tabs[i].$1, color: color, size: 24),
-                const SizedBox(height: 5),
-                Text(tabs[i].$2, maxLines: 1, style: TextStyle(fontSize: 11, color: color, fontWeight: i == _tab ? FontWeight.w700 : null)),
+                Icon(tabs[i].$1, color: color, size: 24, semanticLabel: shortScreen(context) ? tabs[i].$2 : null),
+                if (!shortScreen(context)) ...[
+                  const SizedBox(height: 5),
+                  Text(tabs[i].$2, maxLines: 1, style: TextStyle(fontSize: 11, color: color, fontWeight: i == _tab ? FontWeight.w700 : null)),
+                ],
               ]),
             ),
           ),
@@ -104,7 +106,7 @@ class _ShellState extends State<Shell> {
         body: KeyedSubtree(key: ValueKey(_tab), child: switch (_tab) { 0 => const HomeScreen(), 1 => const ActivityScreen(), 2 => const InsightsScreen(), _ => const BudgetsScreen() }),
         bottomNavigationBar: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+            padding: EdgeInsets.fromLTRB(14, shortScreen(context) ? 2 : 6, 14, shortScreen(context) ? 2 : 10),
             child: Material(
               color: light ? s.btn : s.hero,
               borderRadius: BorderRadius.circular(28),
@@ -114,10 +116,10 @@ class _ShellState extends State<Shell> {
                   tab(0),
                   tab(1),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: shortScreen(context) ? 2 : 8),
                     child: IconButton(
                       tooltip: 'Add spend',
-                      style: IconButton.styleFrom(backgroundColor: accent, foregroundColor: onTint, fixedSize: const Size.square(56)),
+                      style: IconButton.styleFrom(backgroundColor: accent, foregroundColor: onTint, fixedSize: Size.square(shortScreen(context) ? 40 : 56)),
                       onPressed: () => addEntry(context),
                       icon: const Icon(Icons.add_rounded, size: 28),
                     ),

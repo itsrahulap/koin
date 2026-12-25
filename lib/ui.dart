@@ -110,6 +110,8 @@ int? parseMoney(String text) {
 
 String plain(int paise) => paise % 100 == 0 ? '${paise ~/ 100}' : (paise / 100).toStringAsFixed(2);
 
+bool shortScreen(BuildContext context) => MediaQuery.sizeOf(context).height < 500;
+
 String shortDate(DateTime d) => '${d.day} ${monthNames[d.month - 1].substring(0, 3)}';
 
 bool isCard(Account a) => a.type == AccountType.card;
@@ -229,15 +231,18 @@ class _RiseState extends State<Rise> with SingleTickerProviderStateMixin, Automa
 List<Widget> risen(List<Widget> children) => [for (final (i, child) in children.indexed) if (i < 12) Rise(math.min(i, 8), child) else child];
 
 class Amount extends StatelessWidget {
-  const Amount(this.value, {super.key, this.style});
+  const Amount(this.value, {super.key, this.style, this.compact = false});
   final int value;
   final TextStyle? style;
+  final bool compact;
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: value.toDouble()),
         duration: motion(context, 700),
         curve: Curves.easeOutCubic,
-        builder: (_, v, _) => Text(money(v == value ? value : (v / 100).round() * 100), style: style),
+        builder: (_, v, _) => Text(
+            compact && value.abs() >= 1000000000 ? '${value < 0 ? '- ' : ''}₹${(v.abs() / 1000000000).toStringAsFixed(2)} Cr' : money(v == value ? value : (v / 100).round() * 100),
+            style: style),
       );
 }
 
@@ -266,8 +271,8 @@ class Sheet extends StatelessWidget {
                   if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
                 ]),
               ),
-            Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: risen(children))),
-            if (bottom != null) Rise(3, bottom!),
+            Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [...risen(children), if (shortScreen(context)) ?bottom])),
+            if (bottom != null && !shortScreen(context)) Rise(3, bottom!),
           ]),
         ),
       ),
@@ -385,10 +390,17 @@ class Item extends StatelessWidget {
                 ]),
               ),
               const SizedBox(width: 10),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(value, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
-                if (note != null) Text(note!, style: muted),
-              ]),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.32),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Text(value, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
+                    if (note != null) Text(note!, style: muted),
+                  ]),
+                ),
+              ),
             ]),
           ),
         ),

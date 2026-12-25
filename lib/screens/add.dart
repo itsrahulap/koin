@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../ledger.dart';
 import '../models.dart';
 import '../period.dart';
 import '../ui.dart';
@@ -45,6 +46,11 @@ class _AddScreenState extends State<AddScreen> {
     if (_kind == TxnKind.transfer && (to == null || to == from)) return toast(context, 'Pick two different accounts');
     if (_saving) return;
     _saving = true;
+    final warning = _warning(from, amount);
+    if (warning != null && !(await confirm(context, warning, 'Save') && mounted)) {
+      _saving = false;
+      return;
+    }
     final transfer = _kind == TxnKind.transfer;
     final txn = Txn(
         id: _old?.id, kind: _kind, amount: amount, date: _date, accountId: from, toAccountId: transfer ? to : null,
@@ -53,6 +59,16 @@ class _AddScreenState extends State<AddScreen> {
     final ok = await guard(context, () => context.store.saveTxn(txn));
     _saving = false;
     if (ok && mounted) Navigator.pop(context);
+  }
+
+  String? _warning(String from, int amount) {
+    final old = _old;
+    if (_kind == TxnKind.income || (old != null && old.accountId == from && amount <= old.amount)) return null;
+    final store = context.store;
+    final a = store.account(from)!;
+    final before = balanceNow(a, store.txns.where((t) => t.id != old?.id)), after = before - amount;
+    if (isCard(a)) return a.limit > 0 && -after > a.limit ? '${a.label} will be ${money(-after - a.limit)} over its limit. Save anyway?' : null;
+    return before >= 0 && after < 0 ? '${a.label} will drop to ${money(after)}. Save anyway?' : null;
   }
 
   Future<void> _delete() async {
@@ -104,7 +120,7 @@ class _AddScreenState extends State<AddScreen> {
           _sub = '';
         })),
         SizedBox(
-          height: 210,
+          height: shortScreen(context) ? 120 : 210,
           child: CustomPaint(
             painter: _Dial(s.a, s.ink),
             child: Center(
@@ -129,7 +145,8 @@ class _AddScreenState extends State<AddScreen> {
             icon: const Icon(Icons.calendar_today_rounded, size: 18),
             label: Text(dayText(_date)),
             onPressed: () async {
-              final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: DateTime(2100));
+              final now = DateTime.now();
+              final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: _date.isAfter(now) ? _date : now);
               if (picked != null) setState(() => _date = DateTime(picked.year, picked.month, picked.day, _date.hour, _date.minute));
             },
           ),

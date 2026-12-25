@@ -45,7 +45,7 @@ class HomeScreen extends StatelessWidget {
       for (final a in cards)
         if (cardStatus(a, store.txns, today) case final status when status.billed > 0) (Icons.credit_card_rounded, a.label, status.billed, status.dueDate, CardScreen(a.id)),
       for (final b in store.bills)
-        if (b.paidOn == null && b.due.difference(today).inDays <= 30) (Icons.receipt_long_rounded, b.name, b.amount, b.due, const BillsScreen()),
+        if (b.paidOn == null && b.due.difference(today).inDays <= 30) (Icons.receipt_long_rounded, b.name, b.amount, b.due, BillForm(bill: b)),
     ]..sort((a, b) => a.$4.compareTo(b.$4));
     final recent = store.txns.take(5).toList();
     Widget total(AccountType type, Color tint) => Expanded(
@@ -57,7 +57,7 @@ class HomeScreen extends StatelessWidget {
               Icon(sourceIcon(type), color: onTint),
               const SizedBox(height: 14),
               Text('${type == AccountType.card ? 'Card' : sourceName(type)} · ${group(store, type).length}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
-              FittedBox(child: Amount(groupTotal(store, type), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
+              FittedBox(child: Amount(groupTotal(store, type), compact: true, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
             ]),
           ),
         );
@@ -68,7 +68,7 @@ class HomeScreen extends StatelessWidget {
           IconButton(tooltip: 'Settings', onPressed: () => push(context, const SettingsScreen()), icon: const Icon(Icons.settings_rounded)),
         ]),
         const Text('Okay, you spent', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-        Amount(spent, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700)),
+        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Amount(spent, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700))),
         Text(before == 0 ? '${month.length} ${month.length == 1 ? 'entry' : 'entries'} this month' : '${money((spent - before).abs())} ${spent > before ? 'more' : 'less'} than last month', style: TextStyle(fontSize: 12, color: s.heroMute)),
         const SizedBox(height: 14),
         Material(
