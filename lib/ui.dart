@@ -275,6 +275,7 @@ class HeroPage extends StatelessWidget {
       value: s.onHero == Colors.white ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: Column(children: [
+          Container(height: MediaQuery.paddingOf(context).top, color: s.hero),
           Expanded(
             child: ListView(padding: EdgeInsets.zero, children: [
               ColoredBox(
@@ -283,6 +284,7 @@ class HeroPage extends StatelessWidget {
                   Positioned(right: -30, top: -20, child: _ring(s.onHero, 130)),
                   Positioned(right: 40, top: -50, child: _ring(s.onHero, 100)),
                   SafeArea(
+                    top: false,
                     bottom: false,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),

@@ -148,6 +148,8 @@ class BudgetScreen extends StatefulWidget {
 
 class _BudgetScreenState extends State<BudgetScreen> {
   var _back = 0;
+  var _view = 0;
+  int? _picked;
 
   @override
   Widget build(BuildContext context) {
@@ -157,7 +159,8 @@ class _BudgetScreenState extends State<BudgetScreen> {
     final today = dateOnly(DateTime.now());
     final periods = budgetPeriods(b, today);
     final back = _back.clamp(0, periods.length - 1);
-    final window = periods[periods.length - 1 - back];
+    final at = periods.length - 1 - back;
+    final window = periods[at];
     final counted = between(store.txns, window.from, window.to).where((t) => budgetCounts(b, t)).toList();
     final spent = sumOf(counted, TxnKind.expense), left = b.limit - spent;
     int days(DateTime from, DateTime to) => to.difference(from).inHours ~/ 24 + 1;
@@ -166,7 +169,11 @@ class _BudgetScreenState extends State<BudgetScreen> {
     final passed = today.isBefore(window.from) ? 0 : days(window.from, today.isAfter(window.to) ? window.to : today);
     final remaining = running && !open ? days(today, window.to) : 0;
     int rupees(int paise) => paise ~/ 100 * 100;
-    final series = budgetSeries(counted, window, today);
+    final average = passed > 0 ? rupees(spent ~/ passed) : 0;
+    final optimal = left > 0 && remaining > 0 ? rupees(left ~/ remaining) : 0;
+    final chart = _chart(b, counted, window, periods, at, today, optimal);
+    final picked = _picked != null && _picked! < chart.values.length ? _picked! : chart.values.length - 1;
+
     final parts = <String, Map<String, int>>{};
     for (final t in counted) {
       final subs = parts[t.category] ??= {};
@@ -174,16 +181,24 @@ class _BudgetScreenState extends State<BudgetScreen> {
     }
     int total(Map<String, int> m) => m.values.fold(0, (a, v) => a + v);
     final ordered = parts.entries.toList()..sort((x, y) => total(y.value) - total(x.value));
-    Widget stat(String value, String label) => Expanded(
-          child: Column(children: [
-            FittedBox(child: Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
-            Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: s.mute)),
-          ]),
+    Color colour(int i) => [s.a, s.d, s.c, s.b][i % 4];
+    final covers = [
+      b.categories.isEmpty ? 'all categories' : '${b.categories.length} ${b.categories.length == 1 ? 'category' : 'categories'}',
+      b.accounts.isEmpty ? 'all accounts' : '${b.accounts.length} ${b.accounts.length == 1 ? 'account' : 'accounts'}',
+    ].join(', ');
+
+    Widget stat(String label, int value) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            decoration: BoxDecoration(color: s.onHero.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
+            child: Column(children: [
+              FittedBox(child: Text(money(value), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+              Text(label, style: TextStyle(fontSize: 11, color: s.heroMute)),
+            ]),
+          ),
         );
-    final filters = [
-      if (b.categories.isEmpty) 'All categories' else ...b.categories.map((e) => e.replaceFirst('/', ' › ')),
-      if (b.accounts.isNotEmpty) ...b.accounts.map((a) => store.account(a)?.label ?? 'Deleted account'),
-    ];
+    final light = s.onHero != Colors.white;
+
     return HeroPage(
       header: [
         Row(children: [
@@ -192,46 +207,174 @@ class _BudgetScreenState extends State<BudgetScreen> {
           IconButton(tooltip: 'Edit budget', onPressed: () => push(context, BudgetForm(budget: b)), icon: const Icon(Icons.edit_rounded)),
         ]),
         Row(children: [
-          IconButton(tooltip: 'Earlier period', onPressed: back < periods.length - 1 ? () => setState(() => _back = back + 1) : null, icon: const Icon(Icons.chevron_left_rounded)),
+          IconButton(tooltip: 'Earlier period', onPressed: back < periods.length - 1 ? () => setState(() { _back = back + 1; _picked = null; }) : null, icon: const Icon(Icons.chevron_left_rounded)),
           Expanded(child: Text(open ? 'From ${dayText(window.from)}' : '${shortDate(window.from)} – ${dayText(window.to)}', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: s.heroMute))),
-          IconButton(tooltip: 'Later period', onPressed: back > 0 ? () => setState(() => _back = back - 1) : null, icon: const Icon(Icons.chevron_right_rounded)),
+          IconButton(tooltip: 'Later period', onPressed: back > 0 ? () => setState(() { _back = back - 1; _picked = null; }) : null, icon: const Icon(Icons.chevron_right_rounded)),
         ]),
-        Center(child: Amount(left.abs(), style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700))),
-        Center(child: Text(left < 0 ? 'over ${money(b.limit)}' : 'left of ${money(b.limit)}', style: TextStyle(fontSize: 12, color: s.heroMute))),
-        const SizedBox(height: 14),
-        Meter(b.limit > 0 ? spent / b.limit : 0, color: left < 0 ? s.bad : s.b, track: s.onHero.withValues(alpha: 0.2)),
+        Text(left < 0 ? 'Over budget by' : 'Left to spend', style: TextStyle(fontSize: 12, color: s.heroMute)),
+        Amount(left.abs(), style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700)),
+        Text('${money(spent)} spent of ${money(b.limit)}', style: TextStyle(fontSize: 12, color: s.heroMute)),
+        const SizedBox(height: 12),
+        Row(spacing: 10, children: [stat('Daily average', average), stat('Daily optimal', optimal)]),
+        const SizedBox(height: 12),
+        if (chart.values.isNotEmpty) ...[
+          Text('${chart.labels[picked]}  ·  ${money(chart.values[picked])}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          LayoutBuilder(builder: (context, box) {
+            void pick(double x) => setState(() => _picked = ((x / box.maxWidth) * (chart.span - 1)).round().clamp(0, chart.values.length - 1));
+            return GestureDetector(
+              onTapDown: (d) => pick(d.localPosition.dx),
+              onHorizontalDragUpdate: (d) => pick(d.localPosition.dx),
+              child: SizedBox(
+                height: 130,
+                child: Grow(
+                  key: ValueKey('$_view $back'),
+                  (t) => CustomPaint(size: Size(box.maxWidth, 130), painter: _Wave(chart.values, chart.forecast, chart.span, chart.line, picked, light ? s.ink : s.b, s.onHero, s.hero, t)),
+                ),
+              ),
+            );
+          }),
+        ],
+        Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+          for (final (i, label) in ['Daily', 'Total', b.period == Period.month ? 'Months' : 'Periods'].indexed)
+            Semantics(
+              selected: i == _view,
+              button: true,
+              child: Material(
+                color: i == _view ? s.onHero : s.onHero.withValues(alpha: 0.1),
+                shape: const StadiumBorder(),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: () => setState(() { _view = i; _picked = null; }),
+                  child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: i == _view ? s.hero : s.onHero))),
+                ),
+              ),
+            ),
+        ]),
       ],
       children: [
-        Row(children: [
-          stat(money(spent), 'spent'),
-          stat(money(passed > 0 ? rupees(spent ~/ passed) : 0), 'a day so far'),
-          stat(money(left > 0 && remaining > 0 ? rupees(left ~/ remaining) : 0), 'a day from now'),
-        ]),
-        if (series.values.length > 1) ...[
-          const Heading('Trend'),
-          SizedBox(height: 140, child: Grow((t) => CustomPaint(painter: _Growth(series.values, series.actual, b.limit, s, t), size: Size.infinite))),
-          Text(running ? 'Forecast ${money(rupees(series.values.last))} by ${shortDate(series.days.last)}' : 'Ended at ${money(series.values.last)}', style: TextStyle(fontSize: 12, color: s.mute)),
-        ],
-        const Heading('Counts'),
-        Wrap(spacing: 6, runSpacing: 6, children: [for (final f in filters) Chip(label: Text(f), shape: const StadiumBorder(), backgroundColor: s.soft, side: BorderSide(color: s.line))]),
-        if (ordered.isNotEmpty) const Heading('Where it went'),
-        for (final e in ordered) ...[
-          Item(icon: categoryNamed(e.key, TxnKind.expense).iconFor(''), tint: tintOf(s, e.key), title: e.key, value: money(total(e.value)), progress: spent > 0 ? total(e.value) / spent : 0),
+        const Heading('Where it went'),
+        if (ordered.isEmpty) Text('Nothing spent in this period.', style: TextStyle(color: s.mute)),
+        if (spent > 0)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(9),
+            child: Row(spacing: 3, children: [
+              for (final (i, e) in ordered.indexed) Expanded(flex: (total(e.value) * 1000 ~/ spent).clamp(10, 1000), child: Container(height: 16, color: colour(i))),
+            ]),
+          ),
+        const SizedBox(height: 8),
+        for (final (i, e) in ordered.indexed) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              CircleAvatar(radius: 6, backgroundColor: colour(i)),
+              const SizedBox(width: 10),
+              Expanded(child: Text(e.key, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Text('${total(e.value) * 100 ~/ (spent == 0 ? 1 : spent)}%', style: TextStyle(fontSize: 12, color: s.mute)),
+              const SizedBox(width: 14),
+              Text(money(total(e.value)), style: const TextStyle(fontWeight: FontWeight.w700)),
+            ]),
+          ),
           for (final x in e.value.entries.where((x) => x.key.isNotEmpty))
             Padding(
-              padding: const EdgeInsets.fromLTRB(60, 2, 6, 6),
+              padding: const EdgeInsets.fromLTRB(22, 2, 0, 4),
               child: Row(children: [
                 Expanded(child: Text(x.key, style: TextStyle(fontSize: 13, color: s.mute))),
                 Text(money(x.value), style: TextStyle(fontSize: 13, color: s.mute)),
               ]),
             ),
         ],
+        const SizedBox(height: 14),
+        Tile(
+          color: s.soft,
+          onTap: () => push(context, BudgetForm(budget: b)),
+          child: Row(children: [
+            Expanded(child: Text('Counts $covers', style: const TextStyle(fontSize: 13))),
+            Icon(Icons.chevron_right_rounded, color: s.mute),
+          ]),
+        ),
         const Heading('Entries'),
-        if (counted.isEmpty) Text('Nothing spent in this period.', style: TextStyle(color: s.mute)),
+        if (counted.isEmpty) Text('No entries.', style: TextStyle(color: s.mute)),
         for (final t in counted.take(200)) txnItem(context, t, boxed: true, onTap: () => addEntry(context, existing: t)),
       ],
     );
   }
+
+  ({List<int> values, List<int> forecast, int span, int? line, List<String> labels}) _chart(Budget b, List<Txn> counted, ({DateTime from, DateTime to}) window, List<({DateTime from, DateTime to})> periods, int at, DateTime today, int optimal) {
+    if (_view == 2) {
+      final shown = periods.sublist(at >= 5 ? at - 5 : 0, at + 1);
+      final values = [for (final p in shown) sumOf(between(context.store.txns, p.from, p.to).where((t) => budgetCounts(b, t)), TxnKind.expense)];
+      return (values: values, forecast: const [], span: values.length, line: b.limit, labels: [for (final p in shown) shortDate(p.from)]);
+    }
+    final series = budgetSeries(counted, window, today);
+    final actual = series.values.take(series.actual).toList();
+    if (_view == 1) {
+      return (values: actual, forecast: series.values.skip(series.actual).toList(), span: series.values.length, line: b.limit, labels: [for (final d in series.days.take(series.actual)) shortDate(d)]);
+    }
+    final values = [for (var i = 0; i < actual.length; i++) actual[i] - (i == 0 ? 0 : actual[i - 1])];
+    return (values: values, forecast: const [], span: series.days.length, line: series.monthly || optimal == 0 ? null : optimal, labels: [for (final d in series.days.take(series.actual)) series.monthly ? monthNames[d.month - 1] : shortDate(d)]);
+  }
+}
+
+class _Wave extends CustomPainter {
+  _Wave(this.values, this.forecast, this.span, this.line, this.picked, this.ink, this.on, this.back, this.grow);
+  final List<int> values, forecast;
+  final int span, picked;
+  final int? line;
+  final Color ink, on, back;
+  final double grow;
+
+  Path _curve(List<Offset> points) {
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length; i++) {
+      final a = points[i - 1], b = points[i], mid = (a.dx + b.dx) / 2;
+      path.cubicTo(mid, a.dy, mid, b.dy, b.dx, b.dy);
+    }
+    return path;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty) return;
+    var top = line ?? 1;
+    for (final v in [...values, ...forecast]) {
+      if (v > top) top = v;
+    }
+    Offset at(int i, int v) => Offset(span < 2 ? size.width / 2 : 8 + (size.width - 16) * i / (span - 1), size.height - 10 - (size.height - 24) * v * grow / top);
+    final points = [for (var i = 0; i < values.length; i++) at(i, values[i])];
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 3
+      ..color = ink;
+    if (line != null) {
+      final y = size.height - 10 - (size.height - 24) * line! / top;
+      for (var x = 0.0; x < size.width; x += 10) {
+        canvas.drawLine(Offset(x, y), Offset(x + 4, y), Paint()..color = on.withValues(alpha: 0.45));
+      }
+    }
+    if (points.length > 1) {
+      final curve = _curve(points);
+      final area = Path.from(curve)
+        ..lineTo(points.last.dx, size.height)
+        ..lineTo(points.first.dx, size.height)
+        ..close();
+      canvas.drawPath(area, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ink.withValues(alpha: 0.4), ink.withValues(alpha: 0)]).createShader(Offset.zero & size));
+      canvas.drawPath(curve, stroke);
+    }
+    if (forecast.isNotEmpty) {
+      final ahead = [points.last, for (var i = 0; i < forecast.length; i++) at(values.length + i, forecast[i])];
+      for (final metric in _curve(ahead).computeMetrics()) {
+        for (var d = 0.0; d < metric.length; d += 9) {
+          canvas.drawPath(metric.extractPath(d, d + 3), stroke);
+        }
+      }
+    }
+    canvas.drawCircle(points[picked], 6, Paint()..color = back);
+    canvas.drawCircle(points[picked], 6, stroke);
+  }
+
+  @override
+  bool shouldRepaint(_Wave old) => true;
 }
 
 class BudgetForm extends StatefulWidget {
