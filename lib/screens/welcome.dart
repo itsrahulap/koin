@@ -85,7 +85,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           choice(2, s.b, 'Bring my data', 'From a CSV or another app', () => importFile(context)),
           choice(3, s.d, 'Restore a backup', 'Moving from another phone', () => importFile(context)),
           const SizedBox(height: 10),
-          Text('No account needed. Nothing leaves your phone.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: s.mute)),
+          Text('No account needed. Koin has no internet access, but your phone\'s own backup may keep a copy.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: s.mute)),
         ])),
       ),
     );

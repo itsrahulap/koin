@@ -6,7 +6,6 @@ import '../ledger.dart';
 import '../models.dart';
 import '../period.dart';
 import '../ui.dart';
-import 'activity.dart';
 import 'add.dart';
 import 'home.dart';
 
@@ -155,6 +154,7 @@ class CategoryDetailScreen extends StatefulWidget {
 
 class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   var _view = 0;
+  int? _pick;
 
   @override
   Widget build(BuildContext context) {
@@ -182,13 +182,16 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     ];
     final values = [for (final b in buckets) mine.where((t) => b.contains(t.date)).fold(0, (a, t) => a + t.amount)];
     final shown = mine.where((t) => !dateOnly(t.date).isBefore(buckets.first.start) && !dateOnly(t.date).isAfter(buckets.last.last)).length;
+    final from = period.range == Range.month ? buckets.indexWhere((b) => b.contains(period.start)) : -1;
+    final picked = _pick ?? (from < 0 ? count - 1 : from);
+    final listed = mine.where((t) => buckets[picked].contains(t.date)).toList();
     var high = 0;
     for (var i = 1; i < values.length; i++) {
       if (values[i] > values[high]) high = i;
     }
     String named(Span b) => yearly ? '${b.start.year}' : monthNames[b.start.month - 1];
     String short(Span b) => yearly ? '${b.start.year}' : monthNames[b.start.month - 1].substring(0, count > 8 ? 1 : 3);
-    final change = values.length < 2 ? '' : ' · ${values.last == values[values.length - 2] ? 'same as' : (values.last < values[values.length - 2] ? 'less than' : 'more than')} ${named(buckets[buckets.length - 2])}';
+    final change = picked == 0 ? '' : ' · ${values[picked] == values[picked - 1] ? 'same as' : (values[picked] < values[picked - 1] ? 'less than' : 'more than')} ${named(buckets[picked - 1])}';
 
     Widget fact(String label, String value) => Padding(
           padding: const EdgeInsets.only(bottom: 14),
@@ -227,23 +230,26 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
           ),
         ]),
         const Heading('Compare months'),
-        Text('${named(buckets.last)}$change', style: TextStyle(fontSize: 12, color: s.mute)),
+        Text('${named(buckets[picked])} · ${money(values[picked])}$change', style: TextStyle(fontSize: 12, color: s.mute)),
         const SizedBox(height: 12),
-        Bars([for (final (i, b) in buckets.indexed) (short(b), values[i])]),
+        Bars([for (final (i, b) in buckets.indexed) (short(b), values[i])], selected: picked, onPick: (i) => setState(() => _pick = i)),
         const SizedBox(height: 12),
-        Chips(const ['6 months', 'Year', 'All'], selected: {_view}, onPick: (i) => setState(() => _view = i)),
+        Chips(const ['6 months', 'Year', 'All'], selected: {_view}, onPick: (i) => setState(() {
+              _view = i;
+              _pick = null;
+            })),
         const SizedBox(height: 8),
-        TextButton(onPressed: () => push(context, ActivityScreen(category: name)), child: const Text('See all spends  ›')),
         line(yearly ? 'Average year' : 'Average month', money(values.fold(0, (a, v) => a + v) ~/ values.length ~/ 100 * 100)),
         line('Highest', values[high] == 0 ? '–' : '${named(buckets[high])} · ${money(values[high])}'),
         line('Entries', '$shown'),
-        Heading('Transactions', more: spends.isEmpty ? null : '${spends.length}'),
-        if (spends.isEmpty) Text('No transactions in this period.', style: TextStyle(color: s.mute)),
-        for (final (i, t) in spends.take(200).indexed) ...[
-          if (i == 0 || dateOnly(t.date) != dateOnly(spends[i - 1].date))
+        Heading('Transactions · ${named(buckets[picked])}', more: listed.isEmpty ? null : '${listed.length}'),
+        if (listed.isEmpty) Text('No transactions in ${named(buckets[picked])}.', style: TextStyle(color: s.mute)),
+        for (final (i, t) in listed.take(400).indexed) ...[
+          if (i == 0 || dateOnly(t.date) != dateOnly(listed[i - 1].date))
             Padding(padding: const EdgeInsets.only(top: 8, bottom: 8), child: Text(dateOnly(t.date) == today ? 'Today' : dayText(t.date), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: s.mute))),
           txnItem(context, t, boxed: true, onTap: () => addEntry(context, existing: t)),
         ],
+        if (listed.length > 400) Padding(padding: const EdgeInsets.all(16), child: Text('Showing the latest 400.', textAlign: TextAlign.center, style: TextStyle(color: s.mute))),
       ],
     );
   }

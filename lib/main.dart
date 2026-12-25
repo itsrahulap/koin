@@ -87,7 +87,7 @@ class _ShellState extends State<Shell> {
                 Icon(tabs[i].$1, color: color, size: 24, semanticLabel: shortScreen(context) ? tabs[i].$2 : null),
                 if (!shortScreen(context)) ...[
                   const SizedBox(height: 5),
-                  Text(tabs[i].$2, maxLines: 1, style: TextStyle(fontSize: 11, color: color, fontWeight: i == _tab ? FontWeight.w700 : null)),
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(tabs[i].$2, maxLines: 1, style: TextStyle(fontSize: 11, color: color, fontWeight: i == _tab ? FontWeight.w700 : null))),
                 ],
               ]),
             ),

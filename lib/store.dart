@@ -341,7 +341,7 @@ class Store extends ChangeNotifier {
           for (final entry in b.categories)
             if (!gone(entry.split('/').first, entry.contains('/') ? entry.split('/').last : '')) entry
         };
-        if (rest.isNotEmpty && rest.length < b.categories.length) await saveBudget(b.withCategories(rest));
+        if (rest.length < b.categories.length) await saveBudget(b.withCategories(rest.isEmpty ? {to.$1} : rest));
       }
     }
     await _recategorize(kind, (category, sub) => gone(category, sub) ? to : (category, sub), budgets: false);
@@ -352,10 +352,19 @@ class Store extends ChangeNotifier {
     return _put('txn', t.id, t.toJson());
   }
 
-  Future<void> deleteTxn(String id) {
+  Future<void> deleteTxn(String id) => _atomically(() async {
     _txns.remove(id);
-    return _remove('txn', id);
-  }
+    await _remove('txn', id);
+    if (id.split('|') case ['bill', final billId, final day]) {
+      final b = _bills[billId], due = DateTime.parse(day);
+      if (b == null) return;
+      final latest = b.everyMonths == 0 ? b.paidOn != null && dateOnly(b.due) == due : dateOnly(b.due) == dayInMonth(due.year, due.month + b.everyMonths, b.anchorDay);
+      if (latest) await saveBill(_billAt(b, due));
+    }
+  });
+
+  Bill _billAt(Bill b, DateTime due, {DateTime? paidOn}) =>
+      Bill(id: b.id, name: b.name, amount: b.amount, due: due, everyMonths: b.everyMonths, anchorDay: b.anchorDay, accountId: b.accountId, autopay: b.autopay, subscription: b.subscription, paidOn: paidOn);
 
   Future<void> saveBill(Bill b) {
     _bills[b.id] = b;
@@ -411,12 +420,8 @@ class Store extends ChangeNotifier {
 
   Future<void> payBill(Bill b, {DateTime? on, int? amount}) => _atomically(() async {
     final date = on ?? DateTime.now();
-    await saveTxn(Txn(kind: TxnKind.expense, amount: amount ?? b.amount, date: date, accountId: b.accountId, category: expenseCategories.any((c) => c.name == 'Bills') ? 'Bills' : 'Other', note: b.name));
-    if (b.everyMonths == 0) {
-      await saveBill(Bill(id: b.id, name: b.name, amount: b.amount, due: b.due, everyMonths: 0, anchorDay: b.anchorDay, accountId: b.accountId, autopay: b.autopay, subscription: b.subscription, paidOn: date));
-    } else {
-      await saveBill(Bill(id: b.id, name: b.name, amount: b.amount, due: nextDue(b), everyMonths: b.everyMonths, anchorDay: b.anchorDay, accountId: b.accountId, autopay: b.autopay, subscription: b.subscription));
-    }
+    await saveTxn(Txn(id: 'bill|${b.id}|${b.due.toIso8601String().substring(0, 10)}', kind: TxnKind.expense, amount: amount ?? b.amount, date: date, accountId: b.accountId, category: expenseCategories.any((c) => c.name == 'Bills') ? 'Bills' : 'Other', note: b.name));
+    await saveBill(b.everyMonths == 0 ? _billAt(b, b.due, paidOn: date) : _billAt(b, nextDue(b)));
   });
 
   Future<void> saveHome({List<String>? order, Set<String>? hidden, Set<String>? accounts}) {

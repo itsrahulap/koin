@@ -287,7 +287,10 @@ class _AccountFormState extends State<AccountForm> {
         id: a?.id, name: _name.text.trim(), type: a?.type ?? widget.type, opening: a?.opening ?? (_card ? -entered.abs() : entered),
         limit: limit, statementDay: _card ? int.parse(_statement.text) : 1, dueDay: _card ? int.parse(_due.text) : 1,
         last4: _last4.text.trim(), shortName: a?.shortName ?? '', icon: a?.icon, color: a?.color, paidStatement: a?.paidStatement, dueAmount: a?.dueAmount, dueFor: a?.dueFor);
-    if (a == null && _card) next = next.billed(0, cardStatus(next, const [], DateTime.now()).statementDate);
+    if (a == null && _card) {
+      final status = cardStatus(next, const [], DateTime.now());
+      if (status.dueDate.isBefore(dateOnly(DateTime.now()))) next = next.billed(0, status.statementDate);
+    }
     if (await guard(context, () => context.store.saveAccount(next)) && mounted) Navigator.pop(context);
   }
 

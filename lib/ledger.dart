@@ -46,8 +46,12 @@ class CardStatus {
 CardStatus cardStatus(Account card, Iterable<Txn> txns, DateTime today) {
   var statement = dayInMonth(today.year, today.month, card.statementDay);
   if (statement.isAfter(dateOnly(today))) statement = dayInMonth(today.year, today.month - 1, card.statementDay);
-  var due = dayInMonth(statement.year, statement.month, card.dueDay);
-  if (!due.isAfter(statement)) due = dayInMonth(statement.year, statement.month + 1, card.dueDay);
+  DateTime dueAfter(DateTime billed) {
+    final same = dayInMonth(billed.year, billed.month, card.dueDay);
+    return same.isAfter(billed) ? same : dayInMonth(billed.year, billed.month + 1, card.dueDay);
+  }
+
+  var due = dueAfter(statement);
   final outstanding = -balanceOf(card, txns, upTo: dateOnly(today));
   final payments = txns
       .where((t) => !dateOnly(t.date).isBefore(statement) && !dateOnly(t.date).isAfter(dateOnly(today)))
@@ -59,6 +63,18 @@ CardStatus cardStatus(Account card, Iterable<Txn> txns, DateTime today) {
   final owed = confirmed ? card.dueAmount! - paidSince : owedAtStatement;
   final billed = owed > 0 ? owed : 0;
   final marked = card.paidStatement != null && !card.paidStatement!.isBefore(statement);
+  final previous = dayInMonth(statement.year, statement.month - 1, card.statementDay);
+  final since = txns.where((t) => dateOnly(t.date).isAfter(previous) && !dateOnly(t.date).isAfter(dateOnly(today)));
+  final paidSincePrevious = since.where((t) => (t.kind == TxnKind.transfer && t.toAccountId == card.id) || (t.kind == TxnKind.income && t.accountId == card.id)).fold(0, (s, t) => s + t.amount);
+  final used = txns.any((t) => (t.accountId == card.id || t.toAccountId == card.id) && !dateOnly(t.date).isAfter(previous));
+  final carried = card.paidStatement != null && !card.paidStatement!.isBefore(previous)
+      ? 0
+      : card.dueFor == previous && card.dueAmount != null
+          ? card.dueAmount! - paidSincePrevious
+          : used
+              ? -balanceOf(card, txns, upTo: previous) - paidSincePrevious
+              : 0;
+  if (billed > 0 && carried > 0 && dueAfter(previous).isBefore(dateOnly(today))) due = dueAfter(previous);
   return CardStatus(outstanding, marked ? 0 : billed, outstanding - billed, statement, due, paidSince: paidSince, confirmed: confirmed);
 }
 

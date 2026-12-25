@@ -682,8 +682,10 @@ class _Arcs extends CustomPainter {
 }
 
 class Bars extends StatelessWidget {
-  const Bars(this.values, {super.key});
+  const Bars(this.values, {super.key, this.selected, this.onPick});
   final List<(String, int)> values;
+  final int? selected;
+  final ValueChanged<int>? onPick;
   @override
   Widget build(BuildContext context) {
     final s = context.skin;
@@ -693,13 +695,20 @@ class Bars extends StatelessWidget {
             Expanded(
               child: Semantics(
                 label: '${v.$1} ${money(v.$2)}',
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  child: Column(children: [
-                    Container(height: 4 + 96 * v.$2 / most * t, decoration: BoxDecoration(color: i == values.length - 1 ? Theme.of(context).colorScheme.primary : s.a, borderRadius: BorderRadius.circular(12))),
-                    const SizedBox(height: 6),
-                    Text(v.$1, style: TextStyle(fontSize: 11, color: s.mute)),
-                  ]),
+                button: onPick != null,
+                selected: i == (selected ?? values.length - 1),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onPick == null ? null : () => onPick!(i),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    child: Column(children: [
+                      SizedBox(height: 96 - 96 * v.$2 / most * t),
+                      Container(height: 4 + 96 * v.$2 / most * t, decoration: BoxDecoration(color: i == (selected ?? values.length - 1) ? Theme.of(context).colorScheme.primary : s.a, borderRadius: BorderRadius.circular(12))),
+                      const SizedBox(height: 6),
+                      Text(v.$1, style: TextStyle(fontSize: 11, color: s.mute)),
+                    ]),
+                  ),
                 ),
               ),
             ),

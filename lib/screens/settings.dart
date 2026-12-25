@@ -23,7 +23,7 @@ Future<void> importFile(BuildContext context) async {
     final int added;
     if (text.trimLeft().startsWith('{')) {
       final kosh = RegExp(r'"format"\s*:\s*"wallet-backup"').hasMatch(text);
-      if (!kosh && store.txns.isNotEmpty && !(context.mounted && await confirm(context, 'Restoring replaces anything you changed since this backup was made.', 'Restore'))) return;
+      if (!kosh && store.txns.isNotEmpty && !(context.mounted && await confirm(context, 'Everything in this backup overwrites what you have now. Entries added since it was made are kept.', 'Restore'))) return;
       added = kosh ? await store.importKosh(readKosh(text)) : await store.importBackup(text);
     } else {
       final data = readTrackWallet(text, store.accounts);
@@ -76,8 +76,8 @@ class SettingsScreen extends StatelessWidget {
         (Icons.category_rounded, 'Categories', () => push(context, const CategoriesScreen())),
         (Icons.receipt_long_rounded, 'Bills', () => push(context, const BillsScreen())),
         (Icons.upload_file_rounded, 'Import data', () => importFile(context)),
-        if (Theme.of(context).platform != TargetPlatform.iOS) (Icons.download_rounded, 'Export backup', () => _export(context)),
-        if (Theme.of(context).platform != TargetPlatform.iOS) (Icons.table_chart_rounded, 'Export spreadsheet (CSV)', () => _export(context, csv: true)),
+        (Icons.download_rounded, 'Export backup', () => _export(context)),
+        (Icons.table_chart_rounded, 'Export spreadsheet (CSV)', () => _export(context, csv: true)),
       ].indexed)
         Item(boxed: true, icon: icon, tint: s.tints[i % 4], title: label, onTap: tap),
     ]);
