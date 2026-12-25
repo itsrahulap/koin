@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="780" viewBox="0 0 360 780" font-family="-apple-system, Roboto, sans-serif">
+<defs><clipPath id="f"><rect width="360" height="780" rx="36"/></clipPath>
+<filter id="soft" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#2A3A66" flood-opacity="0.18"/></filter>
+<linearGradient id="holo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6B8E0"/><stop offset="0.35" stop-color="#C9B8F8"/><stop offset="0.65" stop-color="#A8E6E0"/><stop offset="1" stop-color="#F4EBA6"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A6F06A" stop-opacity="0.55"/><stop offset="1" stop-color="#A6F06A" stop-opacity="0"/></linearGradient></defs>
+<g clip-path="url(#f)">
+<rect width="360" height="780" fill="#FFFFFF"/>
+<text x="26" y="28" font-size="12" font-weight="600" fill="#111418" text-anchor="start" letter-spacing="0">9:41</text>
+<path d="M19 12H5M11 6l-6 6 6 6" transform="translate(24 46) scale(1)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="24" y="116" font-size="26" font-weight="700" fill="#111418" text-anchor="start" letter-spacing="0">Categories</text>
+<text x="336" y="116" font-size="13" font-weight="400" fill="#767C86" text-anchor="end" letter-spacing="0">Spend ▾</text>
+<rect x="24" y="140" width="150" height="156" rx="22" fill="#6FD9E4" />
+<rect x="38" y="154" width="40" height="40" rx="12.8" fill="#FFFFFF" />
+<path d="M7 3v8M4 3v5a3 3 0 006 0V3M7 11v10M17 21V3c-3 2-4 5-4 9h4" transform="translate(46.8 162.8) scale(0.9333333333333335)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="38" y="252" font-size="16" font-weight="700" fill="#111418" text-anchor="start" letter-spacing="0">Food</text>
+<text x="38" y="274" font-size="11" font-weight="400" fill="#3A3F45" text-anchor="start" letter-spacing="0">3 subcategories</text>
+<rect x="186" y="140" width="150" height="156" rx="22" fill="#C9D4FF" />
+<rect x="200" y="154" width="40" height="40" rx="12.8" fill="#FFFFFF" />
+<path d="M4 11l8-7 8 7M6 10v10h12V10" transform="translate(208.8 162.8) scale(0.9333333333333335)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="200" y="252" font-size="16" font-weight="700" fill="#111418" text-anchor="start" letter-spacing="0">Home</text>
+<text x="200" y="274" font-size="11" font-weight="400" fill="#3A3F45" text-anchor="start" letter-spacing="0">Rent, Bills</text>
+<rect x="24" y="310" width="150" height="156" rx="22" fill="#F4A09A" />
+<rect x="38" y="324" width="40" height="40" rx="12.8" fill="#FFFFFF" />
+<path d="M4 16V12l2-5h12l2 5v4zM4 12h16M7 16v3M17 16v3" transform="translate(46.8 332.8) scale(0.9333333333333335)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="38" y="422" font-size="16" font-weight="700" fill="#111418" text-anchor="start" letter-spacing="0">Travel</text>
+<text x="38" y="444" font-size="11" font-weight="400" fill="#3A3F45" text-anchor="start" letter-spacing="0">Fuel, Cab</text>
+<rect x="186" y="310" width="150" height="156" rx="22" fill="#A6F06A" />
+<rect x="200" y="324" width="40" height="40" rx="12.8" fill="#FFFFFF" />
+<path d="M5 8h14l-1 13H6zM9 9V6a3 3 0 016 0v3" transform="translate(208.8 332.8) scale(0.9333333333333335)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="200" y="422" font-size="16" font-weight="700" fill="#111418" text-anchor="start" letter-spacing="0">Shopping</text>
+<text x="200" y="444" font-size="11" font-weight="400" fill="#3A3F45" text-anchor="start" letter-spacing="0">2 subcategories</text>
+<rect x="24" y="480" width="150" height="156" rx="22" fill="#C9D4FF" />
+<rect x="38" y="494" width="40" height="40" rx="12.8" fill="#FFFFFF" />
+<path d="M5 12h.01M12 12h.01M19 12h.01" transform="translate(46.8 502.8) scale(0.9333333333333335)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="38" y="592" font-size="16" font-weight="700" fill="#111418" text-anchor="start" letter-spacing="0">Other</text>
+<text x="38" y="614" font-size="11" font-weight="400" fill="#3A3F45" text-anchor="start" letter-spacing="0">Always kept</text>
+<rect x="186" y="480" width="150" height="156" rx="22" fill="#F4F5F8" />
+<rect x="200" y="494" width="40" height="40" rx="12.8" fill="#FFFFFF" />
+<path d="M12 5v14M5 12h14" transform="translate(208.8 502.8) scale(0.9333333333333335)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="200" y="592" font-size="16" font-weight="700" fill="#111418" text-anchor="start" letter-spacing="0">New</text>
+<text x="200" y="614" font-size="11" font-weight="400" fill="#767C86" text-anchor="start" letter-spacing="0">Add category</text>
+<rect x="56" y="690" width="248" height="52" rx="18" fill="#14307A" />
+<text x="180" y="722" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle" letter-spacing="0">Add category</text>
+</g>
+</svg>

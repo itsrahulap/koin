@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="780" viewBox="0 0 360 780" font-family="-apple-system, Roboto, sans-serif">
+<defs><clipPath id="f"><rect width="360" height="780" rx="36"/></clipPath>
+<filter id="soft" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#2A3A66" flood-opacity="0.18"/></filter>
+<linearGradient id="holo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6B8E0"/><stop offset="0.35" stop-color="#C9B8F8"/><stop offset="0.65" stop-color="#A8E6E0"/><stop offset="1" stop-color="#F4EBA6"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDF267" stop-opacity="0.55"/><stop offset="1" stop-color="#CDF267" stop-opacity="0"/></linearGradient></defs>
+<g clip-path="url(#f)">
+<rect width="360" height="780" fill="#FFFFFF"/>
+<rect x="0" y="0" width="360" height="780" rx="0" fill="#CFC3F2" />
+<circle cx="20" cy="250" r="74" fill="#CDF267" stroke="#111418" stroke-width="4"/>
+<circle cx="186" cy="372" r="110" fill="none" stroke="#111418" stroke-width="4"/>
+<path d="M186 262A110 110 0 0 0 76 372L186 372Z" fill="#111418"/>
+<path d="M186 372C226 344 274 352 292 392C270 448 226 470 190 482C176 444 172 404 186 372Z" fill="url(#holo)"/>
+<circle cx="360" cy="250" r="210" fill="none" stroke="#111418" stroke-width="4"/>
+<path d="M0 540C60 390 230 330 380 470" fill="none" stroke="#111418" stroke-width="4"/>
+<circle cx="262" cy="236" r="22" fill="#F8EFE7" stroke="#111418" stroke-width="4"/>
+<text x="26" y="28" font-size="12" font-weight="600" fill="#111418" text-anchor="start" letter-spacing="0">9:41</text>
+<text x="36" y="620" font-size="44" font-weight="800" fill="#111418" text-anchor="start" letter-spacing="-1">kasu.</text>
+<text x="36" y="658" font-size="14" font-weight="400" fill="#111418" text-anchor="start" letter-spacing="0">Banks, cards and spends in one</text>
+<text x="36" y="680" font-size="14" font-weight="400" fill="#111418" text-anchor="start" letter-spacing="0">place, so you decide with confidence.</text>
+<rect x="36" y="706" width="288" height="52" rx="18" fill="#111418" />
+<text x="180" y="738" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle" letter-spacing="0">Continue</text>
+</g>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="780" viewBox="0 0 360 780" font-family="-apple-system, Roboto, sans-serif">
+<clipPath id="f"><rect width="360" height="780" rx="32"/></clipPath>
+<g clip-path="url(#f)">
+<rect width="360" height="780" fill="#0F1117"/>
+<text x="24" y="24" font-size="12" font-weight="600" fill="#F1F3F9">9:41</text>
+<text x="20" y="62" font-size="21" font-weight="700" fill="#F1F3F9" text-anchor="start">Welcome</text>
+<text x="20" y="96" font-size="12" font-weight="400" fill="#9298AD" text-anchor="start">Add your banks and cards. The first of each is</text>
+<text x="20" y="116" font-size="12" font-weight="400" fill="#9298AD" text-anchor="start">picked for you when you add a spend.</text>
+<text x="20" y="148" font-size="12" font-weight="600" fill="#9298AD" text-anchor="start">BANKS</text>
+<rect x="16" y="158" width="328" height="66" rx="16" fill="#171A23" />
+<rect x="28" y="174" width="34" height="34" rx="11" fill="#242A45" />
+<text x="45" y="197" font-size="16" font-weight="400" fill="#F1F3F9" text-anchor="middle">🏦</text>
+<text x="74" y="188" font-size="14" font-weight="400" fill="#F1F3F9" text-anchor="start">Salary bank</text>
+<text x="74" y="206" font-size="12" font-weight="400" fill="#9298AD" text-anchor="start">Default</text>
+<text x="330" y="196" font-size="14" font-weight="600" fill="#F1F3F9" text-anchor="end">₹ 48,200</text>
+<rect x="20" y="234" width="96" height="34" rx="17" fill="#171A23" stroke="#262B38"/>
+<text x="68" y="256" font-size="13" font-weight="400" fill="#F1F3F9" text-anchor="middle">+ Add bank</text>
+<text x="20" y="296" font-size="12" font-weight="600" fill="#9298AD" text-anchor="start">CREDIT CARDS</text>
+<rect x="16" y="306" width="328" height="66" rx="16" fill="#171A23" />
+<rect x="28" y="322" width="34" height="34" rx="11" fill="#242A45" />
+<text x="45" y="345" font-size="16" font-weight="400" fill="#F1F3F9" text-anchor="middle">💳</text>
+<text x="74" y="336" font-size="14" font-weight="400" fill="#F1F3F9" text-anchor="start">Everyday card</text>
+<text x="74" y="354" font-size="12" font-weight="400" fill="#9298AD" text-anchor="start">Default · bill on 15, due 5</text>
+<text x="330" y="344" font-size="14" font-weight="600" fill="#FF7A7F" text-anchor="end">- 12,450</text>
+<rect x="20" y="382" width="96" height="34" rx="17" fill="#171A23" stroke="#262B38"/>
+<text x="68" y="404" font-size="13" font-weight="400" fill="#F1F3F9" text-anchor="middle">+ Add card</text>
+<rect x="20" y="448" width="320" height="48" rx="14" fill="#7C74FF" />
+<text x="180" y="478" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">Start</text>
+</g>
+</svg>

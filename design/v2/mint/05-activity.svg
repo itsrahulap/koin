@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="810" viewBox="0 0 360 810" font-family="-apple-system, Roboto, sans-serif">
+<clipPath id="f"><rect width="360" height="810" rx="34"/></clipPath>
+<g clip-path="url(#f)">
+<rect width="360" height="810" fill="#F7F6EF"/>
+<rect x="0" y="0" width="360" height="242" rx="0" fill="#BFD9CB" />
+<circle cx="326" cy="34" r="58" fill="#E8DC84" opacity="0.35"/>
+<circle cx="286" cy="4" r="30" fill="#B5D3C4" opacity="0.5"/>
+<text x="24" y="26" font-size="12" font-weight="600" fill="#171A18" text-anchor="start" letter-spacing="0">9:41</text>
+<text x="24" y="68" font-size="17" font-weight="600" fill="#171A18" text-anchor="start" letter-spacing="0">Activity</text>
+<text x="24" y="114" font-size="40" font-weight="700" fill="#171A18" text-anchor="start" letter-spacing="-1">- ₹ 24,860</text>
+<text x="24" y="138" font-size="12" font-weight="400" fill="#4C5C54" text-anchor="start" letter-spacing="0">December 2026</text>
+<rect x="0" y="202" width="360" height="60" rx="28" fill="#F7F6EF" />
+<rect x="0" y="234" width="360" height="4000" fill="#F7F6EF"/>
+<rect x="24" y="222" width="56" height="62" rx="18" fill="#FFFFFF" />
+<text x="52" y="245" font-size="10" font-weight="400" fill="#70756F" text-anchor="middle" letter-spacing="0">MO</text>
+<text x="52" y="267" font-size="16" font-weight="700" fill="#171A18" text-anchor="middle" letter-spacing="0">21</text>
+<rect x="88" y="222" width="56" height="62" rx="18" fill="#FFFFFF" />
+<text x="116" y="245" font-size="10" font-weight="400" fill="#70756F" text-anchor="middle" letter-spacing="0">TU</text>
+<text x="116" y="267" font-size="16" font-weight="700" fill="#171A18" text-anchor="middle" letter-spacing="0">22</text>
+<rect x="152" y="222" width="56" height="62" rx="18" fill="#FFFFFF" />
+<text x="180" y="245" font-size="10" font-weight="400" fill="#70756F" text-anchor="middle" letter-spacing="0">WE</text>
+<text x="180" y="267" font-size="16" font-weight="700" fill="#171A18" text-anchor="middle" letter-spacing="0">23</text>
+<rect x="216" y="222" width="56" height="62" rx="18" fill="#1F1F1F" />
+<text x="244" y="245" font-size="10" font-weight="400" fill="#FFFFFF" text-anchor="middle" letter-spacing="0">TH</text>
+<text x="244" y="267" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="0">24</text>
+<rect x="280" y="222" width="56" height="62" rx="18" fill="#FFFFFF" />
+<text x="308" y="245" font-size="10" font-weight="400" fill="#70756F" text-anchor="middle" letter-spacing="0">FR</text>
+<text x="308" y="267" font-size="16" font-weight="700" fill="#171A18" text-anchor="middle" letter-spacing="0">25</text>
+<rect x="20" y="296" width="49" height="34" rx="17" fill="#1F1F1F" />
+<text x="44.5" y="318" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="middle" letter-spacing="0">All</text>
+<rect x="77" y="296" width="57" height="34" rx="17" fill="#FFFFFF" />
+<text x="105.5" y="318" font-size="13" font-weight="400" fill="#171A18" text-anchor="middle" letter-spacing="0">Bank</text>
+<rect x="142" y="296" width="57" height="34" rx="17" fill="#FFFFFF" />
+<text x="170.5" y="318" font-size="13" font-weight="400" fill="#171A18" text-anchor="middle" letter-spacing="0">Card</text>
+<rect x="207" y="296" width="85" height="34" rx="17" fill="#FFFFFF" />
+<text x="249.5" y="318" font-size="13" font-weight="400" fill="#171A18" text-anchor="middle" letter-spacing="0">Category</text>
+<text x="24" y="360" font-size="17" font-weight="700" fill="#171A18" text-anchor="start" letter-spacing="0">Today</text>
+<text x="336" y="360" font-size="12" font-weight="400" fill="#70756F" text-anchor="end" letter-spacing="0">- ₹ 2,480</text>
+<rect x="20" y="374" width="320" height="62" rx="16" fill="#FFFFFF" />
+<rect x="32" y="386" width="38" height="38" rx="12" fill="#E8DC84" />
+<path d="M7 3v8M4 3v5a3 3 0 006 0V3M7 11v10M17 21V3c-3 2-4 5-4 9h4" transform="translate(40 394) scale(0.9166666666666666)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="402" font-size="14" font-weight="600" fill="#171A18" text-anchor="start" letter-spacing="0">Eating out</text>
+<text x="82" y="420" font-size="11" font-weight="400" fill="#70756F" text-anchor="start" letter-spacing="0">Everyday card</text>
+<text x="326" y="410" font-size="14" font-weight="700" fill="#171A18" text-anchor="end" letter-spacing="0">- 420</text>
+<rect x="20" y="444" width="320" height="62" rx="16" fill="#FFFFFF" />
+<rect x="32" y="456" width="38" height="38" rx="12" fill="#DAD5BC" />
+<path d="M4 16V12l2-5h12l2 5v4zM4 12h16M7 16v3M17 16v3" transform="translate(40 464) scale(0.9166666666666666)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="472" font-size="14" font-weight="600" fill="#171A18" text-anchor="start" letter-spacing="0">Fuel</text>
+<text x="82" y="490" font-size="11" font-weight="400" fill="#70756F" text-anchor="start" letter-spacing="0">Salary bank</text>
+<text x="326" y="480" font-size="14" font-weight="700" fill="#171A18" text-anchor="end" letter-spacing="0">- 1,200</text>
+<rect x="20" y="514" width="320" height="62" rx="16" fill="#FFFFFF" />
+<rect x="32" y="526" width="38" height="38" rx="12" fill="#B5D3C4" />
+<path d="M3 4h3l2 11h10l2-8H7M10 20h.01M17 20h.01" transform="translate(40 534) scale(0.9166666666666666)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="542" font-size="14" font-weight="600" fill="#171A18" text-anchor="start" letter-spacing="0">Groceries</text>
+<text x="82" y="560" font-size="11" font-weight="400" fill="#70756F" text-anchor="start" letter-spacing="0">Salary bank</text>
+<text x="326" y="550" font-size="14" font-weight="700" fill="#171A18" text-anchor="end" letter-spacing="0">- 860</text>
+<text x="24" y="614" font-size="17" font-weight="700" fill="#171A18" text-anchor="start" letter-spacing="0">22 December</text>
+<text x="336" y="614" font-size="12" font-weight="400" fill="#70756F" text-anchor="end" letter-spacing="0">- ₹ 640</text>
+<rect x="20" y="628" width="320" height="62" rx="16" fill="#FFFFFF" />
+<rect x="32" y="640" width="38" height="38" rx="12" fill="#EEECDD" />
+<path d="M4 16V12l2-5h12l2 5v4zM4 12h16M7 16v3M17 16v3" transform="translate(40 648) scale(0.9166666666666666)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="656" font-size="14" font-weight="600" fill="#171A18" text-anchor="start" letter-spacing="0">Cab</text>
+<text x="82" y="674" font-size="11" font-weight="400" fill="#70756F" text-anchor="start" letter-spacing="0">Everyday card</text>
+<text x="326" y="664" font-size="14" font-weight="700" fill="#171A18" text-anchor="end" letter-spacing="0">- 640</text>
+<rect x="16" y="730" width="328" height="62" rx="24" fill="#1F1F1F" />
+<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z" transform="translate(43 740) scale(0.9166666666666666)" fill="none" stroke="#FFFFFF99" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="780" font-size="10" font-weight="400" fill="#FFFFFF99" text-anchor="middle" letter-spacing="0">Home</text>
+<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" transform="translate(101 740) scale(0.9166666666666666)" fill="none" stroke="#E8DC84" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="112" y="780" font-size="10" font-weight="700" fill="#E8DC84" text-anchor="middle" letter-spacing="0">Activity</text>
+<path d="M12 3a9 9 0 109 9h-9z M15 3.5A9 9 0 0120.500 9H15z" transform="translate(237 740) scale(0.9166666666666666)" fill="none" stroke="#FFFFFF99" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="248" y="780" font-size="10" font-weight="400" fill="#FFFFFF99" text-anchor="middle" letter-spacing="0">Insights</text>
+<path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z" transform="translate(295 740) scale(0.9166666666666666)" fill="none" stroke="#FFFFFF99" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="306" y="780" font-size="10" font-weight="400" fill="#FFFFFF99" text-anchor="middle" letter-spacing="0">Budgets</text>
+<circle cx="180" cy="761" r="25" fill="#B5D3C4" />
+<text x="180" y="770" font-size="28" font-weight="400" fill="#111418" text-anchor="middle" letter-spacing="0">+</text>
+</g>
+</svg>

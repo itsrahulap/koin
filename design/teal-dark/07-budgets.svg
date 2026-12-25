@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="780" viewBox="0 0 360 780" font-family="-apple-system, Roboto, sans-serif">
+<clipPath id="f"><rect width="360" height="780" rx="32"/></clipPath>
+<g clip-path="url(#f)">
+<rect width="360" height="780" fill="#0F1117"/>
+<text x="24" y="24" font-size="12" font-weight="600" fill="#F1F3F9">9:41</text>
+<text x="20" y="62" font-size="21" font-weight="700" fill="#F1F3F9" text-anchor="start">Budgets</text>
+<text x="340" y="62" font-size="13" font-weight="600" fill="#2DB5A8" text-anchor="end">+ New</text>
+<rect x="16" y="80" width="328" height="124" rx="16" fill="#171A23" />
+<text x="30" y="106" font-size="12" font-weight="400" fill="#9298AD" text-anchor="start">Total · 7 days left</text>
+<text x="30" y="146" font-size="36" font-weight="700" fill="#F1F3F9" text-anchor="start">₹ 10,140</text>
+<text x="30" y="170" font-size="12" font-weight="400" fill="#9298AD" text-anchor="start">left of 35,000 · about ₹ 1,448 a day</text>
+<rect x="30" y="184" width="300" height="6" rx="3" fill="#262B38" />
+<rect x="30" y="184" width="213" height="6" rx="3" fill="#2DB5A8" />
+<rect x="16" y="218" width="328" height="210" rx="16" fill="#171A23" />
+<rect x="28" y="234" width="34" height="34" rx="11" fill="#12302D" />
+<text x="45" y="257" font-size="16" font-weight="400" fill="#F1F3F9" text-anchor="middle">🍽</text>
+<text x="74" y="248" font-size="14" font-weight="400" fill="#F1F3F9" text-anchor="start">Food</text>
+<text x="74" y="266" font-size="12" font-weight="400" fill="#9298AD" text-anchor="start">8,240 of 9,000</text>
+<text x="330" y="256" font-size="14" font-weight="600" fill="#F1F3F9" text-anchor="end">760 left</text>
+<rect x="74" y="276" width="256" height="6" rx="3" fill="#262B38" />
+<rect x="74" y="276" width="235.52" height="6" rx="3" fill="#FBBF24" />
+<rect x="74" y="289.5" width="258" height="1" rx="0" fill="#262B38" />
+<rect x="28" y="300" width="34" height="34" rx="11" fill="#12302D" />
+<text x="45" y="323" font-size="16" font-weight="400" fill="#F1F3F9" text-anchor="middle">🚗</text>
+<text x="74" y="314" font-size="14" font-weight="400" fill="#F1F3F9" text-anchor="start">Travel</text>
+<text x="74" y="332" font-size="12" font-weight="400" fill="#9298AD" text-anchor="start">4,620 of 4,000</text>
+<text x="330" y="322" font-size="14" font-weight="600" fill="#FF7A7F" text-anchor="end">620 over</text>
+<rect x="74" y="342" width="256" height="6" rx="3" fill="#262B38" />
+<rect x="74" y="342" width="256" height="6" rx="3" fill="#FF7A7F" />
+<rect x="74" y="355.5" width="258" height="1" rx="0" fill="#262B38" />
+<rect x="28" y="366" width="34" height="34" rx="11" fill="#12302D" />
+<text x="45" y="389" font-size="16" font-weight="400" fill="#F1F3F9" text-anchor="middle">🛍</text>
+<text x="74" y="380" font-size="14" font-weight="400" fill="#F1F3F9" text-anchor="start">Shopping</text>
+<text x="74" y="398" font-size="12" font-weight="400" fill="#9298AD" text-anchor="start">3,300 of 5,000</text>
+<text x="330" y="388" font-size="14" font-weight="600" fill="#F1F3F9" text-anchor="end">1,700 left</text>
+<rect x="74" y="408" width="256" height="6" rx="3" fill="#262B38" />
+<rect x="74" y="408" width="168.96" height="6" rx="3" fill="#2DB5A8" />
+<rect x="0" y="708" width="360" height="72" rx="0" fill="#171A23" />
+<rect x="0" y="708" width="360" height="1" rx="0" fill="#262B38" />
+<text x="40" y="740" font-size="20" font-weight="400" fill="#9298AD" text-anchor="middle">⌂</text>
+<text x="40" y="760" font-size="11" font-weight="400" fill="#9298AD" text-anchor="middle">Home</text>
+<text x="108" y="740" font-size="20" font-weight="400" fill="#9298AD" text-anchor="middle">≡</text>
+<text x="108" y="760" font-size="11" font-weight="400" fill="#9298AD" text-anchor="middle">Activity</text>
+<text x="252" y="740" font-size="20" font-weight="400" fill="#9298AD" text-anchor="middle">◔</text>
+<text x="252" y="760" font-size="11" font-weight="400" fill="#9298AD" text-anchor="middle">Insights</text>
+<text x="320" y="740" font-size="20" font-weight="400" fill="#2DB5A8" text-anchor="middle">◎</text>
+<text x="320" y="760" font-size="11" font-weight="700" fill="#2DB5A8" text-anchor="middle">Budgets</text>
+<rect x="155" y="719" width="50" height="50" rx="17" fill="#2DB5A8" />
+<text x="180" y="753" font-size="28" font-weight="400" fill="#FFFFFF" text-anchor="middle">+</text>
+</g>
+</svg>

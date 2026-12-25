@@ -1,0 +1,8 @@
+<resources>
+    <color name="bg_pine">#24424D</color>
+    <color name="bg_mint">#BFD9CB</color>
+    <color name="bg_mono">#0B0B0C</color>
+    <color name="bg_sky">#B9CBE6</color>
+    <color name="bg_midnight">#0E1430</color>
+    <color name="bg_dark">#1B1E29</color>
+</resources>

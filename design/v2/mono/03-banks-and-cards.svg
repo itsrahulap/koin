@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="780" viewBox="0 0 360 780" font-family="-apple-system, Roboto, sans-serif">
+<clipPath id="f"><rect width="360" height="780" rx="34"/></clipPath>
+<g clip-path="url(#f)">
+<rect width="360" height="780" fill="#FFFFFF"/>
+<rect x="0" y="0" width="360" height="236" rx="0" fill="#0B0B0C" />
+<circle cx="326" cy="34" r="58" fill="#E3DDEE" opacity="0.35"/>
+<circle cx="286" cy="4" r="30" fill="#C9E1DC" opacity="0.5"/>
+<text x="24" y="26" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="start" letter-spacing="0">9:41</text>
+<path d="M19 12H5M11 6l-6 6 6 6" transform="translate(20 44) scale(1)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="280.25" y="42" width="59.75" height="30" rx="15" fill="#FFFFFF" />
+<text x="328" y="62" font-size="13" font-weight="600" fill="#0B0B0C" text-anchor="end" letter-spacing="0">+ Add</text>
+<text x="24" y="106" font-size="17" font-weight="600" fill="#FFFFFF" text-anchor="start" letter-spacing="0">Bank total</text>
+<text x="24" y="152" font-size="40" font-weight="700" fill="#FFFFFF" text-anchor="start" letter-spacing="-1">₹ 70,500</text>
+<text x="24" y="176" font-size="12" font-weight="400" fill="#9A9AA0" text-anchor="start" letter-spacing="0">2 banks · card spend - ₹ 15,630</text>
+<rect x="0" y="196" width="360" height="60" rx="28" fill="#FFFFFF" />
+<rect x="0" y="228" width="360" height="4000" fill="#FFFFFF"/>
+<text x="24" y="240" font-size="17" font-weight="700" fill="#0B0B0C" text-anchor="start" letter-spacing="0">Banks</text>
+<text x="336" y="240" font-size="12" font-weight="400" fill="#77777F" text-anchor="end" letter-spacing="0">★ is the default</text>
+<rect x="20" y="254" width="320" height="62" rx="16" fill="#F6F4F1" />
+<rect x="32" y="266" width="38" height="38" rx="12" fill="#E3DDEE" />
+<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18" transform="translate(40 274) scale(0.9166666666666666)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="282" font-size="14" font-weight="600" fill="#0B0B0C" text-anchor="start" letter-spacing="0">Salary bank ★</text>
+<text x="82" y="300" font-size="11" font-weight="400" fill="#77777F" text-anchor="start" letter-spacing="0">Default</text>
+<text x="326" y="290" font-size="14" font-weight="700" fill="#0B0B0C" text-anchor="end" letter-spacing="0">₹ 48,200</text>
+<rect x="20" y="324" width="320" height="62" rx="16" fill="#F6F4F1" />
+<rect x="32" y="336" width="38" height="38" rx="12" fill="#EFEBE5" />
+<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18" transform="translate(40 344) scale(0.9166666666666666)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="352" font-size="14" font-weight="600" fill="#0B0B0C" text-anchor="start" letter-spacing="0">Savings bank</text>
+<text x="82" y="370" font-size="11" font-weight="400" fill="#77777F" text-anchor="start" letter-spacing="0">Tap ★ to make default</text>
+<text x="326" y="360" font-size="14" font-weight="700" fill="#0B0B0C" text-anchor="end" letter-spacing="0">₹ 22,300</text>
+<text x="24" y="424" font-size="17" font-weight="700" fill="#0B0B0C" text-anchor="start" letter-spacing="0">Credit cards</text>
+<text x="336" y="424" font-size="12" font-weight="400" fill="#77777F" text-anchor="end" letter-spacing="0">- ₹ 15,630</text>
+<rect x="20" y="438" width="320" height="74" rx="16" fill="#F6F4F1" />
+<rect x="32" y="450" width="38" height="38" rx="12" fill="#F3E4D7" />
+<path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 10h18M7 15h4" transform="translate(40 458) scale(0.9166666666666666)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="466" font-size="14" font-weight="600" fill="#0B0B0C" text-anchor="start" letter-spacing="0">Everyday card ★</text>
+<text x="82" y="484" font-size="11" font-weight="400" fill="#77777F" text-anchor="start" letter-spacing="0">Limit 80,000</text>
+<text x="326" y="474" font-size="14" font-weight="700" fill="#BC3D36" text-anchor="end" letter-spacing="0">- 12,450</text>
+<rect x="82" y="496" width="244" height="6" rx="3" fill="#0000001A" />
+<rect x="82" y="496" width="39.04" height="6" rx="3" fill="#0B0B0C" />
+<rect x="20" y="520" width="320" height="74" rx="16" fill="#F6F4F1" />
+<rect x="32" y="532" width="38" height="38" rx="12" fill="#C9E1DC" />
+<path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 10h18M7 15h4" transform="translate(40 540) scale(0.9166666666666666)" fill="none" stroke="#111418" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="548" font-size="14" font-weight="600" fill="#0B0B0C" text-anchor="start" letter-spacing="0">Travel card</text>
+<text x="82" y="566" font-size="11" font-weight="400" fill="#77777F" text-anchor="start" letter-spacing="0">Limit 50,000</text>
+<text x="326" y="556" font-size="14" font-weight="700" fill="#BC3D36" text-anchor="end" letter-spacing="0">- 3,180</text>
+<rect x="82" y="578" width="244" height="6" rx="3" fill="#0000001A" />
+<rect x="82" y="578" width="14.64" height="6" rx="3" fill="#0B0B0C" />
+<rect x="16" y="700" width="328" height="62" rx="24" fill="#FFFFFF" stroke="#E7E5E2"/>
+<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z" transform="translate(43 710) scale(0.9166666666666666)" fill="none" stroke="#0B0B0C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="750" font-size="10" font-weight="700" fill="#0B0B0C" text-anchor="middle" letter-spacing="0">Home</text>
+<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" transform="translate(101 710) scale(0.9166666666666666)" fill="none" stroke="#A2A2A8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="112" y="750" font-size="10" font-weight="400" fill="#A2A2A8" text-anchor="middle" letter-spacing="0">Activity</text>
+<path d="M12 3a9 9 0 109 9h-9z M15 3.5A9 9 0 0120.500 9H15z" transform="translate(237 710) scale(0.9166666666666666)" fill="none" stroke="#A2A2A8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="248" y="750" font-size="10" font-weight="400" fill="#A2A2A8" text-anchor="middle" letter-spacing="0">Insights</text>
+<path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z" transform="translate(295 710) scale(0.9166666666666666)" fill="none" stroke="#A2A2A8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="306" y="750" font-size="10" font-weight="400" fill="#A2A2A8" text-anchor="middle" letter-spacing="0">Budgets</text>
+<circle cx="180" cy="731" r="25" fill="#C9E1DC" />
+<text x="180" y="740" font-size="28" font-weight="400" fill="#111418" text-anchor="middle" letter-spacing="0">+</text>
+</g>
+</svg>
