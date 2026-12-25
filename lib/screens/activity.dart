@@ -87,6 +87,15 @@ class _ActivityScreenState extends State<ActivityScreen> {
         Heading('Recent', more: 'Clear', onMore: () => guard(context, () => store.saveSearches([]))),
         Chips(store.searches, selected: const {}, onPick: (i) => setState(() => _field.text = store.searches[i])),
       ],
+      if (query.isNotEmpty && shown.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
+            Text('${shown.length} ${shown.length == 1 ? 'entry' : 'entries'}', style: TextStyle(fontSize: 12, color: s.mute)),
+            if (sumOf(shown, TxnKind.expense) case final spent when spent > 0) Text('Spent ${money(spent)}', style: TextStyle(fontSize: 12, color: s.bad)),
+            if (sumOf(shown, TxnKind.income) case final got when got > 0) Text('Received ${money(got)}', style: TextStyle(fontSize: 12, color: s.good)),
+          ]),
+        ),
       if (shown.isEmpty) Padding(padding: const EdgeInsets.all(32), child: Text('No entries', textAlign: TextAlign.center, style: TextStyle(color: s.mute))) else ..._rows(shown),
     ]);
   }

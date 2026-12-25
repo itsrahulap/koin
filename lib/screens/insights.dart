@@ -18,7 +18,6 @@ class InsightsScreen extends StatefulWidget {
 class _InsightsScreenState extends State<InsightsScreen> {
   var _range = Range.month;
   var _offset = 0;
-  var _all = false;
 
   @override
   Widget build(BuildContext context) {
@@ -39,9 +38,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
     var headline = 'You spent ${money(total)} in all.';
     if (_range != Range.all) {
       final before = Span.of(_range, _offset - 1, today, first);
-      final then = sumOf(spendsIn(store, before.start, before.last), TxnKind.expense);
+      final upTo = span.contains(today) ? DateTime(before.start.year, before.start.month, before.start.day + today.difference(span.start).inHours ~/ 24) : before.last;
+      final then = sumOf(spendsIn(store, before.start, upTo.isAfter(before.last) ? before.last : upTo), TxnKind.expense);
       final name = _range == Range.month ? monthNames[before.start.month - 1] : 'the ${_range.name} before';
-      headline = then == 0 ? 'You spent ${money(total)}.' : 'You spent ${money((total - then).abs())} ${total > then ? 'more' : 'less'} than in $name.';
+      headline = then == 0 ? 'You spent ${money(total)}.' : 'You spent ${money((total - then).abs())} ${total > then ? 'more' : 'less'} than ${span.contains(today) ? 'by this time ' : ''}in $name.';
     }
     if (parts.isNotEmpty) headline += ' Mostly ${parts.keys.take(2).join(' and ')}.';
 
@@ -110,7 +110,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         if (often != null) story(s.a, 'Most often', '${often.key}, ${often.value} ${often.value == 1 ? 'time' : 'times'}', '${money(parts[often.key]! ~/ often.value ~/ 100 * 100)} on average'),
         if (pace > 0) story(s.b, 'At this pace', '${money(pace)} by ${shortDate(span.last)}', '', extra: Meter(pace == 0 ? 0 : total / pace, color: onTint, track: onTint.withValues(alpha: 0.15))),
         const Heading('Where it went'),
-        for (final (i, e) in ranked.take(_all ? ranked.length : 5).indexed)
+        for (final (i, e) in ranked.indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Press((onPress) => ClipRRect(
@@ -139,7 +139,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   ),
                 )),
           ),
-        if (ranked.length > 5) TextButton(onPressed: () => setState(() => _all = !_all), child: Text(_all ? 'Show fewer' : 'Show all categories  ›')),
       ],
     ]);
   }

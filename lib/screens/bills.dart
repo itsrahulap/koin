@@ -91,7 +91,7 @@ class BillsScreen extends StatelessWidget {
             icon: Icons.credit_card_rounded,
             tint: s.tints[i % 4],
             title: a.label,
-            sub: 'Due ${shortDate(status.dueDate)}',
+            sub: '${status.dueDate.isBefore(today) ? 'Overdue since' : 'Due'} ${shortDate(status.dueDate)}',
             value: money(status.billed),
             onTap: () => push(context, CardScreen(a.id)),
           ),

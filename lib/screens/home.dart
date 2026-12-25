@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../ledger.dart';
@@ -38,7 +40,9 @@ class HomeScreen extends StatelessWidget {
     final today = dateOnly(DateTime.now());
     final month = inMonth(store.txns, today).toList();
     final spent = sumOf(month, TxnKind.expense);
-    final before = sumOf(inMonth(store.txns, DateTime(today.year, today.month - 1)), TxnKind.expense);
+    final last = DateTime(today.year, today.month - 1);
+    final old = inMonth(store.txns, last).toList();
+    final before = sumOf(old.where((t) => t.date.day <= today.day), TxnKind.expense);
     final cards = group(store, AccountType.card);
     final categories = byCategory(month);
     final due = <(IconData, String, int, DateTime, Widget)>[
@@ -48,8 +52,6 @@ class HomeScreen extends StatelessWidget {
         if (b.paidOn == null && b.due.difference(today).inDays <= 30) (Icons.receipt_long_rounded, b.name, b.amount, b.due, BillForm(bill: b)),
     ]..sort((a, b) => a.$4.compareTo(b.$4));
     final recent = store.txns.take(5).toList();
-    var sum = 0;
-    final running = [for (var day = 1; day <= today.day; day++) sum += sumOf(month.where((t) => t.date.day == day), TxnKind.expense)];
     return HeroPage(
       header: [
         Row(children: [
@@ -58,7 +60,7 @@ class HomeScreen extends StatelessWidget {
         ]),
         const Text('Okay, you spent', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Amount(spent, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700))),
-        Text(before == 0 ? '${month.length} ${month.length == 1 ? 'entry' : 'entries'} this month' : '${money((spent - before).abs())} ${spent > before ? 'more' : 'less'} than last month', style: TextStyle(fontSize: 12, color: s.heroMute)),
+        Text(before == 0 ? '${month.length} ${month.length == 1 ? 'entry' : 'entries'} this month' : '${money((spent - before).abs())} ${spent > before ? 'more' : 'less'} than by this day last month', style: TextStyle(fontSize: 12, color: s.heroMute)),
         const SizedBox(height: 14),
         Material(
           color: s.onHero.withValues(alpha: 0.12),
@@ -75,18 +77,8 @@ class HomeScreen extends StatelessWidget {
       ],
       children: [
         const _MoneyCards(),
-        const Heading('This month'),
-        Tile(
-          color: s.soft,
-          onTap: () => push(context, const ActivityScreen()),
-          child: Column(children: [
-            Spark(running, color: s.good, height: 90),
-            const SizedBox(height: 6),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              for (final d in [DateTime(today.year, today.month), today]) Text(shortDate(d), style: TextStyle(fontSize: 11, color: s.mute)),
-            ]),
-          ]),
-        ),
+        Heading('This month', more: 'All  ›', onMore: () => push(context, const ActivityScreen())),
+        _MonthChart(month: today, now: _running(month, today.day), before: _running(old, DateTime(today.year, today.month, 0).day)),
         if (due.isNotEmpty) ...[
           Heading('Bills', more: 'All  ›', onMore: () => push(context, const BillsScreen())),
           SingleChildScrollView(
@@ -189,4 +181,145 @@ class _MoneyCardsState extends State<_MoneyCards> {
       ]),
     ]);
   }
+}
+
+List<int> _running(List<Txn> txns, int days) {
+  var sum = 0;
+  return [for (var day = 1; day <= days; day++) sum += sumOf(txns.where((t) => t.date.day == day), TxnKind.expense)];
+}
+
+class _MonthChart extends StatefulWidget {
+  const _MonthChart({required this.month, required this.now, required this.before});
+  final DateTime month;
+  final List<int> now, before;
+  @override
+  State<_MonthChart> createState() => _MonthChartState();
+}
+
+class _MonthChartState extends State<_MonthChart> {
+  int? _day;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.skin;
+    final now = widget.now, before = widget.before;
+    final month = monthNames[widget.month.month - 1], last = monthNames[(widget.month.month + 10) % 12];
+    final compare = before.isNotEmpty && before.last > 0;
+    final days = math.max(DateTime(widget.month.year, widget.month.month + 1, 0).day, compare ? before.length : 0);
+    final day = _day == null ? null : math.min(_day!, now.length);
+    Widget total(String title, int value, Color color, CrossAxisAlignment align) => Expanded(
+          child: Column(crossAxisAlignment: align, children: [
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: s.mute)),
+            Text(money(value), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
+          ]),
+        );
+    return Tile(
+      color: s.soft,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Stack(clipBehavior: Clip.none, children: [
+          Visibility(
+            visible: day == null,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: Row(children: [
+              total(month, now.last, s.good, CrossAxisAlignment.start),
+              if (compare) total('$last, full month', before.last, s.mute, CrossAxisAlignment.end),
+            ]),
+          ),
+          if (day != null)
+            Positioned.fill(
+              child: OverflowBox(
+                minWidth: 0,
+                minHeight: 0,
+                maxHeight: double.infinity,
+                alignment: Alignment((day - 1) / (days - 1) * 2 - 1, 0),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(color: s.hero, borderRadius: BorderRadius.circular(12)),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text('${shortDate(DateTime(widget.month.year, widget.month.month, day))} · ${money(now[day - 1] - (day > 1 ? now[day - 2] : 0))} that day', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: s.onHero)),
+                    Text('${money(now[day - 1])} so far${compare ? ' · $last ${money(before[math.min(day, before.length) - 1])}' : ''}', style: TextStyle(fontSize: 10, color: s.heroMute)),
+                  ]),
+                ),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 4),
+        LayoutBuilder(builder: (context, box) {
+          void pick(Offset at) => setState(() => _day = (at.dx / box.maxWidth * (days - 1)).round().clamp(0, now.length - 1) + 1);
+          void release() => setState(() => _day = null);
+          return Semantics(
+            label: 'Spending this month, ${money(now.last)}',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) => pick(d.localPosition),
+              onTapUp: (_) => release(),
+              onTapCancel: release,
+              onHorizontalDragStart: (d) => pick(d.localPosition),
+              onHorizontalDragUpdate: (d) => pick(d.localPosition),
+              onHorizontalDragEnd: (_) => release(),
+              onHorizontalDragCancel: release,
+              child: SizedBox(height: 90, child: Grow((t) => CustomPaint(painter: _MonthPainter(now, compare ? before : const [], days, day, s.good, s.mute, t)))),
+            ),
+          );
+        }),
+        const SizedBox(height: 6),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          for (final d in [1, days]) Text('$d', style: TextStyle(fontSize: 11, color: s.mute)),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _MonthPainter extends CustomPainter {
+  _MonthPainter(this.now, this.before, this.days, this.day, this.color, this.mute, this.grow);
+  final List<int> now, before;
+  final int days;
+  final int? day;
+  final Color color, mute;
+  final double grow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final high = math.max(1, math.max(now.last, before.isEmpty ? 0 : before.last));
+    Offset at(List<int> values, int i) => Offset(size.width * i / (days - 1), size.height - 2 - (size.height - 8) * values[i] * grow / high);
+    Path path(List<int> values) {
+      final line = Path()..moveTo(at(values, 0).dx, at(values, 0).dy);
+      for (var i = 1; i < values.length; i++) {
+        final a = at(values, i - 1), b = at(values, i), mid = (a.dx + b.dx) / 2;
+        line.cubicTo(mid, a.dy, mid, b.dy, b.dx, b.dy);
+      }
+      return line;
+    }
+
+    Paint stroke(Color c, double width) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = width
+      ..color = c;
+
+    if (before.isNotEmpty) {
+      for (final part in path(before).computeMetrics()) {
+        for (var d = 0.0; d < part.length; d += 9) {
+          canvas.drawPath(part.extractPath(d, d + 4), stroke(mute.withValues(alpha: 0.6), 1.5));
+        }
+      }
+    }
+    final line = path(now), end = at(now, now.length - 1);
+    final area = Path.from(line)
+      ..lineTo(end.dx, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(area, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [color.withValues(alpha: 0.35), color.withValues(alpha: 0)]).createShader(Offset.zero & size));
+    canvas.drawPath(line, stroke(color, 2.5));
+    final mark = day == null ? end : at(now, day! - 1);
+    if (day != null) canvas.drawLine(Offset(mark.dx, 0), Offset(mark.dx, size.height), stroke(mute, 1));
+    canvas.drawCircle(mark, 5, Paint()..color = Colors.white);
+    canvas.drawCircle(mark, 3.5, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_MonthPainter old) => true;
 }
