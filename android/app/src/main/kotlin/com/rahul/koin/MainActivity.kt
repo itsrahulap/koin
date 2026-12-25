@@ -29,7 +29,7 @@ class MainActivity : FlutterActivity() {
             pending = result
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("application/json")
+                .setType(call.argument<String>("type") ?: "application/json")
                 .putExtra(Intent.EXTRA_TITLE, call.argument<String>("name"))
             try {
                 startActivityForResult(intent, SAVE)

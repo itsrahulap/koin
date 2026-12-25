@@ -42,7 +42,38 @@ List<List<String>> parseCsv(String source) {
   return rows;
 }
 
-({List<Account> accounts, List<Txn> txns}) readTrackWallet(String source, Iterable<Account> existing) {
+String _plain(String cell) => RegExp(r"^'[=+@]").hasMatch(cell) ? cell.substring(1) : cell;
+
+String writeCsv(Iterable<Account> accounts, List<Txn> newestFirst) {
+  final names = {for (final a in accounts) a.id: a.name};
+  final out = StringBuffer('Date,Transaction,Account,Currency,Amount,Amount_INR,Category,Subcategory,Note\n');
+  String quote(String v) => '"${(RegExp(r'^[=+@]').hasMatch(v) ? "'$v" : v).replaceAll('"', '""')}"';
+  void row(DateTime date, String type, String account, int paise, [String category = '', String sub = '', String note = '']) {
+    final amount = (paise / 100).toStringAsFixed(2);
+    out.writeln([date.toIso8601String(), type, account, 'INR', amount, amount].map((v) => '"${v.replaceAll('"', '""')}"').followedBy([category, sub, note].map(quote)).join(','));
+  }
+
+  final first = newestFirst.isEmpty ? DateTime.now() : newestFirst.last.date;
+  for (final a in accounts) {
+    row(first, 'Opening', a.name, a.opening);
+  }
+  for (final t in newestFirst.reversed) {
+    final from = names[t.accountId];
+    if (from == null) continue;
+    if (t.kind == TxnKind.transfer) {
+      final to = names[t.toAccountId];
+      if (to == null) continue;
+      row(t.date, 'Transfer', from, -t.amount, '', '', t.note);
+      row(t.date, 'Transfer', to, t.amount, '', '', t.note);
+    } else {
+      final income = t.kind == TxnKind.income;
+      row(t.date, income ? 'Income' : 'Expense', from, income ? t.amount : -t.amount, t.category, t.sub, t.note);
+    }
+  }
+  return out.toString();
+}
+
+({List<Account> accounts, List<Txn> txns, Map<String, int> openings}) readTrackWallet(String source, Iterable<Account> existing) {
   final rows = parseCsv(source);
   const columns = ['Date', 'Transaction', 'Account', 'Amount_INR', 'Category', 'Subcategory', 'Note'];
   final header = rows.isEmpty ? <String>[] : rows.first;
@@ -57,6 +88,7 @@ List<List<String>> parseCsv(String source) {
   }
 
   final txns = <Txn>[];
+  final openings = <String, int>{};
   final seen = <String, int>{};
   String id(String key) => 'tw|$key|${seen[key] = (seen[key] ?? 0) + 1}';
   final out = <String, List<String>>{}, into = <String, List<String>>{};
@@ -70,13 +102,15 @@ List<List<String>> parseCsv(String source) {
     final paise = (value.abs() * 100).round();
     final type = at('Transaction');
 
-    if (type == 'Transfer') {
+    if (type == 'Opening') {
+      openings[account(at('Account')).id] = (value * 100).round();
+    } else if (type == 'Transfer') {
       final key = '${at('Date')}|$paise';
       (value < 0 ? out : into).putIfAbsent(key, () => []).add(at('Account'));
     } else if (type == 'Income' || type == 'Expense') {
       final kind = type == 'Income' ? TxnKind.income : TxnKind.expense;
       final from = account(at('Account'));
-      final category = at('Category').isEmpty ? 'Other' : at('Category');
+      final category = at('Category').isEmpty ? 'Other' : _plain(at('Category'));
       txns.add(Txn(
           id: id('${at('Date')}|$type|${from.name}|$paise'),
           kind: kind,
@@ -84,8 +118,8 @@ List<List<String>> parseCsv(String source) {
           date: date,
           accountId: from.id,
           category: category,
-          sub: at('Subcategory'),
-          note: at('Note'),
+          sub: _plain(at('Subcategory')),
+          note: _plain(at('Note')),
           salary: kind == TxnKind.income && category == 'Salary'));
     } else {
       throw FormatException('Line ${line + 1}: unknown type "$type"');
@@ -108,5 +142,5 @@ List<List<String>> parseCsv(String source) {
           toAccountId: to.id));
     }
   }
-  return (accounts: used.values.toList(), txns: txns);
+  return (accounts: used.values.toList(), txns: txns, openings: openings);
 }

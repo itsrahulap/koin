@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 
 import '../import_csv.dart';
 import '../import_kosh.dart';
+import '../ledger.dart';
+import '../models.dart';
 import '../ui.dart';
 import 'accounts.dart';
 import 'bills.dart';
@@ -25,7 +27,10 @@ class SettingsScreen extends StatelessWidget {
         added = text.contains('wallet-backup') ? await store.importKosh(readKosh(text)) : await store.importBackup(text);
       } else {
         final data = readTrackWallet(text, store.accounts);
-        added = await store.importAll(data.accounts, data.txns);
+        final had = {for (final a in store.accounts) a.id};
+        added = await store.importAll(data.accounts, data.txns, openings: data.openings, byContent: true);
+        final unset = [for (final a in data.accounts) if (!had.contains(a.id) && !data.openings.containsKey(a.id) && store.account(a.id) != null) a.id];
+        if (unset.isNotEmpty && context.mounted) await push(context, ImportBalances(unset));
       }
       message = 'Imported $added entries';
     } on FormatException catch (e) {
@@ -36,16 +41,20 @@ class SettingsScreen extends StatelessWidget {
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _export(BuildContext context) async {
+  Future<void> _export(BuildContext context, {bool csv = false}) async {
     final store = context.store;
     final messenger = ScaffoldMessenger.of(context);
     String? message;
     try {
       final day = DateTime.now().toIso8601String().substring(0, 10);
-      final saved = await const MethodChannel('koin/files').invokeMethod<bool>('save', {'name': 'koin-$day.json', 'content': store.exportBackup()});
-      if (saved == true) message = 'Backup saved';
+      final saved = await const MethodChannel('koin/files').invokeMethod<bool>('save', {
+        'name': 'koin-$day.${csv ? 'csv' : 'json'}',
+        'type': csv ? 'text/csv' : 'application/json',
+        'content': csv ? writeCsv(store.accounts, store.txns) : store.exportBackup(),
+      });
+      if (saved == true) message = csv ? 'Spreadsheet saved' : 'Backup saved';
     } catch (_) {
-      message = 'Could not save the backup';
+      message = 'Could not save the file';
     }
     if (message != null) messenger.showSnackBar(SnackBar(content: Text(message)));
   }
@@ -63,6 +72,7 @@ class SettingsScreen extends StatelessWidget {
         (Icons.receipt_long_rounded, 'Bills', () => push(context, const BillsScreen())),
         (Icons.upload_file_rounded, 'Import data', () => _import(context)),
         if (Theme.of(context).platform != TargetPlatform.iOS) (Icons.download_rounded, 'Export backup', () => _export(context)),
+        if (Theme.of(context).platform != TargetPlatform.iOS) (Icons.table_chart_rounded, 'Export spreadsheet (CSV)', () => _export(context, csv: true)),
       ].indexed)
         Item(boxed: true, icon: icon, tint: s.tints[i % 4], title: label, onTap: tap),
     ]);
@@ -93,5 +103,75 @@ class ThemeScreen extends StatelessWidget {
           ),
         ),
     ]);
+  }
+}
+
+class ImportBalances extends StatefulWidget {
+  const ImportBalances(this.ids, {super.key});
+  final List<String> ids;
+  @override
+  State<ImportBalances> createState() => _ImportBalancesState();
+}
+
+class _ImportBalancesState extends State<ImportBalances> {
+  final _fields = <String, TextEditingController>{};
+  final _shown = <String, String>{};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final store = context.store;
+    for (final a in store.accounts.where((a) => widget.ids.contains(a.id))) {
+      _fields.putIfAbsent(a.id, () {
+        final now = balanceNow(a, store.txns);
+        return TextEditingController(text: _shown[a.id] = plain(isCard(a) ? -now : now));
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in _fields.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final store = context.store;
+    for (final e in _fields.entries) {
+      final a = store.account(e.key)!;
+      if (e.value.text == _shown[e.key]) continue;
+      final entered = parseMoney(e.value.text);
+      if (entered == null) return toast(context, 'Enter a number for ${a.label}');
+      final target = isCard(a) ? -entered.abs() : entered;
+      final opening = a.opening + target - balanceNow(a, store.txns);
+      if (!await guard(context, () => store.saveAccount(Account.fromJson({...a.toJson(), 'opening': opening})))) return;
+    }
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.store;
+    return Sheet(
+      title: 'Check balances',
+      close: true,
+      bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Done', onTap: _save)),
+      children: [
+        Text('The file has no opening balances. Type what each account shows today.', style: TextStyle(color: context.skin.mute)),
+        const SizedBox(height: 16),
+        for (final e in _fields.entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: TextField(
+              controller: e.value,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              inputFormatters: moneyInput,
+              decoration: InputDecoration(labelText: '${store.account(e.key)!.label} · ${isCard(store.account(e.key)!) ? 'amount owed' : 'balance'}'),
+            ),
+          ),
+      ],
+    );
   }
 }

@@ -467,7 +467,7 @@ class _BudgetFormState extends State<BudgetForm> {
       children: [
         TextField(controller: _name, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Name')),
         const SizedBox(height: 12),
-        TextField(controller: _limit, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount')),
+        TextField(controller: _limit, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: moneyInput, decoration: const InputDecoration(labelText: 'Amount')),
         const SizedBox(height: 12),
         IconField(_icon, onPick: (i) => setState(() => _icon = i)),
         const Heading('Repeats'),

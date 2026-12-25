@@ -99,6 +99,10 @@ String money(int paise) {
   return '${paise < 0 ? '- ' : ''}₹$whole$fraction';
 }
 
+final moneyInput = [
+  TextInputFormatter.withFunction((before, after) => RegExp(r'^-?\d{0,9}(\.\d{0,2})?$').hasMatch(after.text) || after.text.length < before.text.length ? after : before),
+];
+
 int? parseMoney(String text) {
   final value = double.tryParse(text.replaceAll(RegExp(r'[\s,₹]'), ''));
   return value == null || !value.isFinite ? null : (value * 100).round();

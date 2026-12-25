@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../ledger.dart';
 import '../models.dart';
@@ -149,13 +150,13 @@ class _AccountFormState extends State<AccountForm> {
   @override
   Widget build(BuildContext context) {
     final a = widget.account, store = context.store;
-    Widget field(TextEditingController c, String label, {TextInputType? keyboard, String? Function(String)? check}) => Padding(
+    const number = TextInputType.numberWithOptions(decimal: true, signed: true);
+    Widget field(TextEditingController c, String label, {TextInputType? keyboard, String? Function(String)? check, int? digits}) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: TextFormField(controller: c, keyboardType: keyboard, decoration: InputDecoration(labelText: label), validator: (v) => check?.call((v ?? '').trim())),
+          child: TextFormField(controller: c, keyboardType: keyboard, inputFormatters: digits != null ? [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(digits)] : (keyboard == number ? moneyInput : null), decoration: InputDecoration(labelText: label), validator: (v) => check?.call((v ?? '').trim())),
         );
     String? day(String v) => (int.tryParse(v) ?? 0) >= 1 && int.parse(v) <= 31 ? null : 'Enter 1 to 31';
     String? amount(String v) => v.isEmpty || parseMoney(v) != null ? null : 'Enter a number';
-    const number = TextInputType.numberWithOptions(decimal: true, signed: true);
     final first = a != null && group(store, _type).firstOrNull?.id == a.id;
     Future<void> remove() async {
       if (!await confirm(context, 'Delete ${a!.label}?', 'Delete') || !context.mounted) return;
@@ -190,12 +191,12 @@ class _AccountFormState extends State<AccountForm> {
             if (_card) ...[
               field(_limit, 'Credit limit', keyboard: number, check: amount),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: field(_statement, 'Bill day', keyboard: TextInputType.number, check: day)),
+                Expanded(child: field(_statement, 'Bill day', keyboard: TextInputType.number, digits: 2, check: day)),
                 const SizedBox(width: 12),
-                Expanded(child: field(_due, 'Due day', keyboard: TextInputType.number, check: day)),
+                Expanded(child: field(_due, 'Due day', keyboard: TextInputType.number, digits: 2, check: day)),
               ]),
             ],
-            if (_type != AccountType.cash) field(_last4, 'Last 4 digits (optional)', keyboard: TextInputType.number),
+            if (_type != AccountType.cash) field(_last4, 'Last 4 digits (optional)', keyboard: TextInputType.number, digits: 4, check: (v) => v.isEmpty || v.length == 4 ? null : 'Enter all 4 digits'),
           ]),
         ),
         if (a != null && !first)

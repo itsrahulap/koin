@@ -214,11 +214,23 @@ class Store extends ChangeNotifier {
     return Txn(id: t.id, kind: t.kind, amount: t.amount, date: t.date, accountId: t.accountId, toAccountId: t.toAccountId, category: category, sub: sub, note: t.note, salary: t.salary);
   }
 
-  Future<int> importAll(List<Account> accounts, List<Txn> txns) async {
+  Future<int> importAll(List<Account> accounts, List<Txn> txns, {Map<String, int> openings = const {}, bool byContent = false}) async {
     final known = {for (final id in _txns.keys) id.toLowerCase()};
+    String key(Txn t) => '${t.kind.name}|${t.amount}|${t.date.millisecondsSinceEpoch}|${t.accountId}|${t.toAccountId}';
+    final have = <String, int>{};
+    if (byContent) {
+      final incoming = {for (final t in txns) t.id.toLowerCase()};
+      for (final t in _txns.values.where((t) => !incoming.contains(t.id.toLowerCase()))) {
+        have[key(t)] = (have[key(t)] ?? 0) + 1;
+      }
+    }
     final expense = [...expenseCategories], income = [...incomeCategories];
     final fresh = <Txn>[];
     for (final t in txns.where((t) => !known.contains(t.id.toLowerCase()))) {
+      if ((have[key(t)] ?? 0) > 0) {
+        have[key(t)] = have[key(t)]! - 1;
+        continue;
+      }
       final matched = _matched(t, expense, income, keep: true);
       _addCategoriesOf([matched], expense, income);
       fresh.add(matched);
@@ -226,7 +238,13 @@ class Store extends ChangeNotifier {
     final needed = {for (final t in fresh) ...[t.accountId, t.toAccountId]};
     await _atomically(() async {
       for (final a in accounts) {
-        if (!_accounts.containsKey(a.id) && needed.contains(a.id)) await saveAccount(a);
+        final opening = openings[a.id];
+        final fits = opening != null && (!_accounts.containsKey(a.id) || (a.opening == 0 && !_accountUsed(a.id)));
+        if (fits) {
+          await saveAccount(Account.fromJson({...a.toJson(), 'opening': opening}));
+        } else if (!_accounts.containsKey(a.id) && needed.contains(a.id)) {
+          await saveAccount(a);
+        }
       }
       for (final t in fresh) {
         await saveTxn(t);

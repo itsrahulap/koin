@@ -81,7 +81,7 @@ class _BillFormState extends State<BillForm> {
     return Sheet(title: b == null ? 'New bill' : 'Edit bill', bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Save', onTap: save)), onDelete: b == null ? null : remove, children: [
       TextField(controller: _name, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Name')),
       const SizedBox(height: 12),
-      TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount')),
+      TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: moneyInput, decoration: const InputDecoration(labelText: 'Amount')),
       const SizedBox(height: 12),
       TextButton.icon(
         icon: const Icon(Icons.calendar_today_rounded),

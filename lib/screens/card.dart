@@ -20,7 +20,7 @@ Future<void> editDue(BuildContext context, Account card, CardStatus status) asyn
     context: context,
     builder: (c) => AlertDialog(
       title: Text('Amount due for ${card.label}'),
-      content: TextFormField(initialValue: value, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (v) => value = v, decoration: const InputDecoration(prefixText: '₹ ')),
+      content: TextFormField(initialValue: value, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: moneyInput, onChanged: (v) => value = v, decoration: const InputDecoration(prefixText: '₹ ')),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
         TextButton(onPressed: () => Navigator.pop(c, value), child: const Text('Save')),
