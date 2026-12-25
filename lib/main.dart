@@ -130,7 +130,6 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   var _tab = 0;
-  final _seen = {0};
 
   @override
   Widget build(BuildContext context) {
@@ -145,10 +144,7 @@ class _ShellState extends State<Shell> {
           selected: i == _tab,
           button: true,
           child: InkWell(
-            onTap: () => setState(() {
-              _tab = i;
-              _seen.add(i);
-            }),
+            onTap: () => setState(() => _tab = i),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -170,9 +166,7 @@ class _ShellState extends State<Shell> {
         if (!didPop) setState(() => _tab = 0);
       },
       child: Scaffold(
-        body: IndexedStack(index: _tab, children: [
-          for (final (i, page) in const [HomeScreen(), ActivityScreen(), InsightsScreen(), BudgetsScreen()].indexed) _seen.contains(i) ? page : const SizedBox.shrink(),
-        ]),
+        body: KeyedSubtree(key: ValueKey(_tab), child: switch (_tab) { 0 => const HomeScreen(), 1 => const ActivityScreen(), 2 => const InsightsScreen(), _ => const BudgetsScreen() }),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: EdgeInsets.fromLTRB(14, shortScreen(context) ? 2 : 6, 14, shortScreen(context) ? 2 : 10),
