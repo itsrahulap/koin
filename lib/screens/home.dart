@@ -6,9 +6,9 @@ import '../period.dart';
 import '../ui.dart';
 import 'accounts.dart';
 import 'activity.dart';
+import 'add.dart';
 import 'bills.dart';
 import 'card.dart';
-import 'categories.dart';
 import 'insights.dart';
 import 'settings.dart';
 
@@ -108,7 +108,7 @@ class HomeScreen extends StatelessWidget {
             ]),
           ),
         ],
-        Heading('Categories', more: 'All  ›', onMore: () => push(context, const CategoriesScreen())),
+        Heading('Categories', more: 'All  ›', onMore: () => push(context, const InsightsScreen())),
         if (categories.isEmpty)
           Text('Nothing spent this month yet. Tap + to add a spend.', style: TextStyle(color: s.mute))
         else
@@ -131,7 +131,7 @@ class HomeScreen extends StatelessWidget {
           ),
         if (recent.isNotEmpty) ...[
           const Heading('Recent'),
-          for (final t in recent) txnItem(context, t),
+          for (final t in recent) txnItem(context, t, onTap: () => addEntry(context, existing: t)),
         ],
       ],
     );

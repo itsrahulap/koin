@@ -4,6 +4,7 @@ import '../ledger.dart';
 import '../models.dart';
 import '../period.dart';
 import '../ui.dart';
+import 'card.dart';
 
 Future<bool> confirmPay(BuildContext context, Bill bill) async {
   final store = context.store;
@@ -31,6 +32,10 @@ class BillsScreen extends StatelessWidget {
     final open = store.bills.where((b) => b.paidOn == null).toList();
     final paid = store.bills.where((b) => b.paidOn != null).toList();
     final next = open.firstOrNull;
+    final cardDues = [
+      for (final a in store.accounts.where(isCard))
+        if (cardStatus(a, store.txns, today) case final status when status.billed > 0) (a, status),
+    ];
     final days = next == null ? 0 : (dateOnly(next.due).difference(today).inHours / 24).round();
 
     Widget item(Bill b, int i) => Item(
@@ -49,7 +54,7 @@ class BillsScreen extends StatelessWidget {
       actionIcon: Icons.add_rounded,
       onAction: () => push(context, const BillForm()),
       children: [
-        if (store.bills.isEmpty) Text('No bills yet. Card bills show on each card.', style: TextStyle(color: s.mute)),
+        if (store.bills.isEmpty && cardDues.isEmpty) Text('No bills yet. Card bills show on each card.', style: TextStyle(color: s.mute)),
         if (next != null)
           Tile(
             color: s.hero,
@@ -79,6 +84,17 @@ class BillsScreen extends StatelessWidget {
           ),
         if (open.length > 1) const Heading('Then'),
         for (final (i, b) in open.skip(1).indexed) item(b, i),
+        if (cardDues.isNotEmpty) const Heading('Cards'),
+        for (final (i, (a, status)) in cardDues.indexed)
+          Item(
+            boxed: true,
+            icon: Icons.credit_card_rounded,
+            tint: s.tints[i % 4],
+            title: a.label,
+            sub: 'Due ${shortDate(status.dueDate)}',
+            value: money(status.billed),
+            onTap: () => push(context, CardScreen(a.id)),
+          ),
         if (paid.isNotEmpty) const Heading('Paid'),
         for (final (i, b) in paid.indexed) item(b, i),
       ],
