@@ -52,11 +52,12 @@ CardStatus cardStatus(Account card, Iterable<Txn> txns, DateTime today) {
   var due = dayInMonth(statement.year, statement.month, card.dueDay);
   if (!due.isAfter(statement)) due = dayInMonth(statement.year, statement.month + 1, card.dueDay);
   final outstanding = -balanceOf(card, txns, upTo: dateOnly(today));
-  final paidSince = txns
-      .where((t) => dateOnly(t.date).isAfter(statement) && !dateOnly(t.date).isAfter(dateOnly(today)))
-      .where((t) => (t.kind == TxnKind.transfer && t.toAccountId == card.id) || (t.kind == TxnKind.income && t.accountId == card.id))
-      .fold(0, (s, t) => s + t.amount);
-  final owedAtStatement = -balanceOf(card, txns, upTo: statement) - paidSince;
+  final payments = txns
+      .where((t) => !dateOnly(t.date).isBefore(statement) && !dateOnly(t.date).isAfter(dateOnly(today)))
+      .where((t) => (t.kind == TxnKind.transfer && t.toAccountId == card.id) || (t.kind == TxnKind.income && t.accountId == card.id));
+  final paidSince = payments.fold(0, (s, t) => s + t.amount);
+  final paidAfter = payments.where((t) => dateOnly(t.date).isAfter(statement)).fold(0, (s, t) => s + t.amount);
+  final owedAtStatement = -balanceOf(card, txns, upTo: statement) - paidAfter;
   final confirmed = card.dueFor == statement && card.dueAmount != null;
   final owed = confirmed ? card.dueAmount! - paidSince : owedAtStatement;
   final billed = owed > 0 ? owed : 0;

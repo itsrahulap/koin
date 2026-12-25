@@ -300,7 +300,7 @@ class Store extends ChangeNotifier {
     await _saveCategories();
   });
 
-  Future<void> _recategorize(TxnKind kind, (String, String) Function(String category, String sub) change) async {
+  Future<void> _recategorize(TxnKind kind, (String, String) Function(String category, String sub) change, {bool budgets = true}) async {
     for (final t in _txns.values.where((t) => t.kind == kind).toList()) {
       final (category, sub) = change(t.category, t.sub);
       if (category == t.category && sub == t.sub) continue;
@@ -310,7 +310,7 @@ class Store extends ChangeNotifier {
       final (category, sub) = change(r.category, r.sub);
       if (category != r.category || sub != r.sub) await saveRecurring(r.copyWith(category: category, sub: sub));
     }
-    if (kind != TxnKind.expense) return;
+    if (kind != TxnKind.expense || !budgets) return;
     for (final b in _budgets.values.toList()) {
       final next = {
         for (final entry in b.categories)
@@ -336,7 +336,7 @@ class Store extends ChangeNotifier {
   });
 
   Future<void> _moveAway(TxnKind kind, bool Function(String category, String sub) gone, (String, String) to) async {
-    if (kind == TxnKind.expense && !_txns.values.any((t) => t.kind == kind && gone(t.category, t.sub))) {
+    if (kind == TxnKind.expense) {
       for (final b in _budgets.values.toList()) {
         final rest = {
           for (final entry in b.categories)
@@ -345,7 +345,7 @@ class Store extends ChangeNotifier {
         if (rest.isNotEmpty && rest.length < b.categories.length) await saveBudget(b.withCategories(rest));
       }
     }
-    await _recategorize(kind, (category, sub) => gone(category, sub) ? to : (category, sub));
+    await _recategorize(kind, (category, sub) => gone(category, sub) ? to : (category, sub), budgets: false);
   }
 
   Future<void> moveCategory(TxnKind kind, int index, int by) {
@@ -581,6 +581,19 @@ class Store extends ChangeNotifier {
     await _atomically(() async {
       for (final b in _budgets.values.where((b) => !kept.contains(b.id) && _untouched(b)).toList()) {
         await deleteBudget(b.id);
+      }
+      String same(Txn t, String? from, String? to) => '${t.kind.name}|${t.amount}|${t.date.millisecondsSinceEpoch}|${from?.toLowerCase()}|${to?.toLowerCase()}';
+      final named = {for (final a in accounts) a.id: a.name}, incoming = {for (final t in txns) t.id};
+      final coming = <String, int>{};
+      for (final t in txns) {
+        final k = same(t, named[t.accountId], named[t.toAccountId]);
+        coming[k] = (coming[k] ?? 0) + 1;
+      }
+      for (final t in _txns.values.where((t) => t.id.startsWith('tw|') && !incoming.contains(t.id)).toList()) {
+        final k = same(t, _accounts[t.accountId]?.name, _accounts[t.toAccountId]?.name);
+        if ((coming[k] ?? 0) == 0) continue;
+        coming[k] = coming[k]! - 1;
+        await deleteTxn(t.id);
       }
       for (final a in _accounts.values.where((a) => !ids.contains(a.id) && names.contains(a.name) && !_accountUsed(a.id)).toList()) {
         _accounts.remove(a.id);

@@ -115,7 +115,9 @@ class _AddScreenState extends State<AddScreen> {
       bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Save', onTap: () => _save(from, to))),
       children: [
         Segments(const ['Spend', 'Income', 'Transfer'], selected: const [TxnKind.expense, TxnKind.income, TxnKind.transfer].indexOf(_kind), onPick: (i) => setState(() {
-          _kind = const [TxnKind.expense, TxnKind.income, TxnKind.transfer][i];
+          final next = const [TxnKind.expense, TxnKind.income, TxnKind.transfer][i];
+          if (next == _kind) return;
+          _kind = next;
           _category = null;
           _sub = '';
         })),

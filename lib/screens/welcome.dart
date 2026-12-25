@@ -37,16 +37,24 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(28),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (art == 0) ...[const Logo(size: 52), const SizedBox(height: 12)],
-                Expanded(child: SizedBox.expand(child: ClipRect(child: Grow((t) => Opacity(opacity: t, child: Transform.scale(scale: 0.8 + 0.2 * t, child: CustomPaint(painter: _Art(art, s)))))))),
-                const SizedBox(height: 16),
-                Text(title, style: TextStyle(fontSize: 34, height: 1.15, fontWeight: FontWeight.w800, color: ink)),
-                const SizedBox(height: 12),
-                Text(body, style: TextStyle(fontSize: 14, color: ink.withValues(alpha: 0.8))),
-                const SizedBox(height: 24),
-                BigButton(action, onTap: onTap, fill: art == 0 ? s.b : onTint, ink: art == 0 ? onTint : Colors.white),
-              ]),
+              child: LayoutBuilder(
+                builder: (_, box) => Column(children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        if (art == 0) ...[const Logo(size: 52), const SizedBox(height: 12)],
+                        SizedBox(width: double.infinity, height: box.maxHeight * 0.45, child: ClipRect(child: Grow((t) => Opacity(opacity: t, child: Transform.scale(scale: 0.8 + 0.2 * t, child: CustomPaint(painter: _Art(art, s))))))),
+                        const SizedBox(height: 16),
+                        Text(title, style: TextStyle(fontSize: 34, height: 1.15, fontWeight: FontWeight.w800, color: ink)),
+                        const SizedBox(height: 12),
+                        Text(body, style: TextStyle(fontSize: 14, color: ink.withValues(alpha: 0.8))),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  BigButton(action, onTap: onTap, fill: art == 0 ? s.b : onTint, ink: art == 0 ? onTint : Colors.white),
+                ]),
+              ),
             ),
           ),
         );

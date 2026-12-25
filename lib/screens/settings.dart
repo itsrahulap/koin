@@ -24,10 +24,13 @@ class SettingsScreen extends StatelessWidget {
       final text = await file.readAsString();
       final int added;
       if (text.trimLeft().startsWith('{')) {
-        added = text.contains('wallet-backup') ? await store.importKosh(readKosh(text)) : await store.importBackup(text);
+        final kosh = RegExp(r'"format"\s*:\s*"wallet-backup"').hasMatch(text);
+        if (!kosh && store.txns.isNotEmpty && !(context.mounted && await confirm(context, 'Restoring replaces anything you changed since this backup was made.', 'Restore'))) return;
+        added = kosh ? await store.importKosh(readKosh(text)) : await store.importBackup(text);
       } else {
         final data = readTrackWallet(text, store.accounts);
-        final had = {for (final a in store.accounts) a.id};
+        final used = {for (final t in store.txns) ...[t.accountId, t.toAccountId]};
+        final had = {for (final a in store.accounts) if (a.opening != 0 || used.contains(a.id)) a.id};
         added = await store.importAll(data.accounts, data.txns, openings: data.openings, byContent: true);
         final unset = [for (final a in data.accounts) if (!had.contains(a.id) && !data.openings.containsKey(a.id) && store.account(a.id) != null) a.id];
         if (unset.isNotEmpty && context.mounted) await push(context, ImportBalances(unset));

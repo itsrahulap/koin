@@ -75,6 +75,7 @@ class _CategoryFormState extends State<CategoryForm> {
         ],
       ),
     );
+    if (result != null && result.contains('/') && mounted) toast(context, 'Enter a name without /');
     return result == null || result.isEmpty || result.contains('/') ? null : result;
   }
 
@@ -115,7 +116,8 @@ class _CategoryFormState extends State<CategoryForm> {
             title: Text(sub),
             onTap: () async {
               final to = await _ask('Rename subcategory', sub);
-              if (to == null || to == sub || category.subs.contains(to) || !context.mounted) return;
+              if (to == null || to == sub || !context.mounted) return;
+              if (category.subs.any((x) => x != sub && x.toLowerCase() == to.toLowerCase())) return toast(context, 'That name is taken');
               await guard(context, () => store.renameSub(widget.kind, index, sub, to));
             },
             trailing: IconButton(
@@ -132,7 +134,8 @@ class _CategoryFormState extends State<CategoryForm> {
           label: const Text('Add subcategory'),
           onPressed: () async {
             final sub = await _ask('New subcategory');
-            if (sub == null || category.subs.contains(sub) || !context.mounted) return;
+            if (sub == null || !context.mounted) return;
+            if (category.subs.any((x) => x.toLowerCase() == sub.toLowerCase())) return toast(context, 'That name is taken');
             await guard(context, () => store.saveCategory(widget.kind, index, category.copyWith(subs: [...category.subs, sub])));
           },
         ),

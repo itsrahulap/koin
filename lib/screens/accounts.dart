@@ -27,7 +27,7 @@ class BanksScreen extends StatelessWidget {
               CircleAvatar(radius: 28, backgroundColor: color, foregroundColor: color == s.ink ? s.sheet : onTint, child: child),
               const SizedBox(height: 6),
               Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
-              Text(value, maxLines: 1, style: TextStyle(fontSize: 12, color: s.mute)),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: TextStyle(fontSize: 12, color: s.mute))),
             ]),
           ),
         );
@@ -167,7 +167,7 @@ class _AccountFormState extends State<AccountForm> {
       var gone = false;
       await guard(context, () async => gone = await store.deleteAccount(a.id));
       if (!context.mounted) return;
-      gone ? Navigator.popUntil(context, (r) => r.isFirst) : toast(context, 'It has entries or bills, so it cannot be deleted');
+      gone ? Navigator.popUntil(context, (r) => r.isFirst) : toast(context, 'It is used by entries, bills or budgets, so it cannot be deleted');
     }
 
     return Sheet(
@@ -211,7 +211,7 @@ class _AccountFormState extends State<AccountForm> {
         if (a != null && !first)
           TextButton(onPressed: () async {
             final all = [for (final x in store.accounts) x.id];
-            if (await guard(context, () => store.moveAccount(all.indexOf(a.id), 0)) && context.mounted) Navigator.pop(context);
+            await guard(context, () => store.moveAccount(all.indexOf(a.id), 0));
           }, child: const Text('★ Make default')),
         if (a != null) ...[
           Heading('Transactions', more: '+ Add', onMore: () => addEntry(context, from: a.id)),

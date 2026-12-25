@@ -120,7 +120,7 @@ String writeCsv(Iterable<Account> accounts, List<Txn> newestFirst) {
   final openings = <String, int>{};
   final seen = <String, int>{};
   String id(String key) => 'tw|$key|${seen[key] = (seen[key] ?? 0) + 1}';
-  final out = <String, List<Account>>{}, into = <String, List<Account>>{};
+  final out = <String, List<(Account, String)>>{}, into = <String, List<Account>>{};
 
   for (var line = 1; line < rows.length; line++) {
     final row = rows[line];
@@ -142,7 +142,11 @@ String writeCsv(Iterable<Account> accounts, List<Txn> newestFirst) {
       continue;
     } else if (type == 'Transfer') {
       final key = '${at('Date')}|$paise';
-      (value < 0 ? out : into).putIfAbsent(key, () => []).add(account(at));
+      if (value < 0) {
+        out.putIfAbsent(key, () => []).add((account(at), _plain(at('Note'))));
+      } else {
+        into.putIfAbsent(key, () => []).add(account(at));
+      }
     } else if (type == 'Income' || type == 'Expense') {
       final kind = type == 'Income' ? TxnKind.income : TxnKind.expense;
       final from = account(at);
@@ -168,14 +172,16 @@ String writeCsv(Iterable<Account> accounts, List<Txn> newestFirst) {
   for (final key in out.keys) {
     final [date, paise] = key.split('|');
     for (var i = 0; i < out[key]!.length; i++) {
-      final from = out[key]![i], to = into[key]![i];
+      final (from, note) = out[key]![i];
+      final to = into[key]![i];
       txns.add(Txn(
           id: id('$date|Transfer|${from.name}|${to.name}|$paise'),
           kind: TxnKind.transfer,
           amount: int.parse(paise),
           date: DateTime.parse(date),
           accountId: from.id,
-          toAccountId: to.id));
+          toAccountId: to.id,
+          note: note));
     }
   }
   return (accounts: used.values.toList(), txns: txns, openings: openings);
