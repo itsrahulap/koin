@@ -48,19 +48,8 @@ class HomeScreen extends StatelessWidget {
         if (b.paidOn == null && b.due.difference(today).inDays <= 30) (Icons.receipt_long_rounded, b.name, b.amount, b.due, BillForm(bill: b)),
     ]..sort((a, b) => a.$4.compareTo(b.$4));
     final recent = store.txns.take(5).toList();
-    Widget total(AccountType type, Color tint) => Expanded(
-          child: Tile(
-            color: tint,
-            padding: const EdgeInsets.all(12),
-            onTap: () => push(context, const BanksScreen()),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(sourceIcon(type), color: onTint),
-              const SizedBox(height: 14),
-              Text('${type == AccountType.card ? 'Card' : sourceName(type)} · ${group(store, type).length}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
-              FittedBox(child: Amount(groupTotal(store, type), compact: true, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
-            ]),
-          ),
-        );
+    var sum = 0;
+    final running = [for (var day = 1; day <= today.day; day++) sum += sumOf(month.where((t) => t.date.day == day), TxnKind.expense)];
     return HeroPage(
       header: [
         Row(children: [
@@ -85,7 +74,19 @@ class HomeScreen extends StatelessWidget {
         ),
       ],
       children: [
-        Row(spacing: 8, children: [total(AccountType.bank, s.a), total(AccountType.cash, s.b), total(AccountType.card, s.d)]),
+        const _MoneyCards(),
+        const Heading('This month'),
+        Tile(
+          color: s.soft,
+          onTap: () => push(context, const ActivityScreen()),
+          child: Column(children: [
+            Spark(running, color: s.good, height: 90),
+            const SizedBox(height: 6),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              for (final d in [DateTime(today.year, today.month), today]) Text(shortDate(d), style: TextStyle(fontSize: 11, color: s.mute)),
+            ]),
+          ]),
+        ),
         if (due.isNotEmpty) ...[
           Heading('Bills', more: 'All  ›', onMore: () => push(context, const BillsScreen())),
           SingleChildScrollView(
@@ -134,5 +135,58 @@ class HomeScreen extends StatelessWidget {
         ],
       ],
     );
+  }
+}
+
+class _MoneyCards extends StatefulWidget {
+  const _MoneyCards();
+  @override
+  State<_MoneyCards> createState() => _MoneyCardsState();
+}
+
+class _MoneyCardsState extends State<_MoneyCards> {
+  final _pages = PageController(viewportFraction: 0.86);
+  var _page = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.skin, store = context.store;
+    final bank = groupTotal(store, AccountType.bank), cash = groupTotal(store, AccountType.cash);
+    final cards = group(store, AccountType.card).length;
+    Widget card(Color color, Color ink, String title, int value, String sub, Widget screen) => Padding(
+          padding: const EdgeInsets.only(right: 10),
+          child: Tile(
+            color: color,
+            padding: const EdgeInsets.all(18),
+            onTap: () => push(context, screen),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: ink),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Text(title, style: const TextStyle(fontSize: 12)),
+                SizedBox(height: 40, child: FittedBox(child: Amount(value, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)))),
+                Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+              ]),
+            ),
+          ),
+        );
+    return Column(children: [
+      SizedBox(
+        height: 130,
+        child: PageView(controller: _pages, padEnds: false, onPageChanged: (i) => setState(() => _page = i), children: [
+          card(s.hero, s.onHero, 'All money', bank + cash, 'Bank ${money(bank)} · Cash ${money(cash)}', const BanksScreen()),
+          card(s.a, onTint, 'Cards', groupTotal(store, AccountType.card), '$cards ${cards == 1 ? 'card' : 'cards'}', cards == 0 ? const BanksScreen() : const CardStackScreen()),
+        ]),
+      ),
+      const SizedBox(height: 8),
+      Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 6, children: [
+        for (var i = 0; i < 2; i++) CircleAvatar(radius: 3.5, backgroundColor: i == _page ? s.good : s.line),
+      ]),
+    ]);
   }
 }

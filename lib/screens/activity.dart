@@ -8,19 +8,24 @@ import 'add.dart';
 import 'home.dart';
 
 class ActivityScreen extends StatefulWidget {
-  const ActivityScreen({super.key, this.search = false, this.category});
+  const ActivityScreen({super.key, this.search = false, this.category, this.account});
   final bool search;
-  final String? category;
+  final String? category, account;
   @override
   State<ActivityScreen> createState() => _ActivityScreenState();
 }
 
 class _ActivityScreenState extends State<ActivityScreen> {
-  var _range = Range.month;
+  late var _range = widget.category == null && widget.account == null ? Range.month : Range.all;
   var _at = dateOnly(DateTime.now());
-  var _source = 0;
-  late String? _category = widget.category;
-  var _query = '';
+  var _income = false;
+  final _field = TextEditingController();
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
 
   void _go(Range range, DateTime at) {
     final today = dateOnly(DateTime.now());
@@ -37,141 +42,115 @@ class _ActivityScreenState extends State<ActivityScreen> {
         _ => DateTime(_at.year, _at.month + by),
       });
 
-  @override
-  Widget build(BuildContext context) {
-    final s = context.skin, store = context.store;
-    final query = _query.trim().toLowerCase();
-    final today = dateOnly(DateTime.now());
-    final all = store.txns;
-    final newest = all.isEmpty || all.first.date.isBefore(today) ? today : dateOnly(all.first.date);
-    final span = _range == Range.all ? Span(Range.all, all.isEmpty ? today : dateOnly(all.last.date), newest) : Span.of(_range, 0, _at, _at);
-    final matching = all.where((t) {
-      final account = store.account(t.accountId);
-      if (_source != 0 && account?.type != sources[_source - 1]) return false;
-      if (_category != null && t.category != _category) return false;
-      return query.isEmpty || '${t.category} ${t.sub} ${t.note} ${account?.label}'.toLowerCase().contains(query);
-    }).toList();
-    final shown = query.isNotEmpty ? matching : matching.where((t) => span.contains(t.date)).toList();
-    final byMonth = query.isEmpty && (_range == Range.year || _range == Range.all);
+  void _remember() {
+    final store = context.store, word = _field.text.trim().toLowerCase();
+    if (word.isEmpty || store.searches.firstOrNull == word) return;
+    guard(context, () => store.saveSearches([word, ...store.searches.where((w) => w != word)].take(6).toList()));
+  }
+
+  List<Widget> _rows(List<Txn> shown, {bool byMonth = false}) {
+    final s = context.skin, today = dateOnly(DateTime.now());
     final groups = <DateTime, List<Txn>>{};
     for (final t in shown) {
       (groups[byMonth ? DateTime(t.date.year, t.date.month) : dateOnly(t.date)] ??= []).add(t);
     }
     final rows = [for (final e in groups.entries) ...<Object>[e.key, ...e.value]];
-    final names = {for (final t in all) if (t.kind != TxnKind.transfer) t.category}.toList()..sort();
     String heading(DateTime d) => byMonth ? '${monthNames[d.month - 1]} ${d.year}' : (d == today ? 'Today' : dayText(d));
-
-    final children = <Widget>[
-      Chips(const ['All', 'Bank', 'Cash', 'Card'], selected: {_source}, onPick: (i) => setState(() => _source = i)),
-      if (names.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Chips(names, selected: {names.indexOf(_category ?? '')}, tint: s.a, onPick: (i) => setState(() => _category = _category == names[i] ? null : names[i])),
-          ),
-        ),
+    return [
       if (rows.isEmpty) Padding(padding: const EdgeInsets.all(32), child: Text('No entries', textAlign: TextAlign.center, style: TextStyle(color: s.mute))),
       for (final row in rows.take(400))
         if (row is DateTime)
-          Padding(
-            padding: const EdgeInsets.only(top: 18, bottom: 8),
-            child: Text('${heading(row)} · ${money(-sumOf(groups[row]!, TxnKind.expense))}', style: const TextStyle(fontWeight: FontWeight.w600)),
-          )
+          Padding(padding: const EdgeInsets.only(top: 18, bottom: 8), child: Text(heading(row), style: const TextStyle(fontWeight: FontWeight.w700)))
         else
-          txnItem(context, row as Txn, boxed: true, onTap: () => addEntry(context, existing: row)),
-      if (rows.length > 400) Padding(padding: const EdgeInsets.all(16), child: Text('Pick a shorter period or filter to see more.', textAlign: TextAlign.center, style: TextStyle(color: s.mute))),
+          txnItem(context, row as Txn, boxed: true, onTap: () {
+            if (widget.search) _remember();
+            addEntry(context, existing: row);
+          }),
+      if (rows.length > 400) Padding(padding: const EdgeInsets.all(16), child: Text('Pick a shorter period to see more.', textAlign: TextAlign.center, style: TextStyle(color: s.mute))),
     ];
+  }
 
-    if (widget.search) {
-      return Sheet(title: 'Search', children: [
-        TextField(autofocus: true, onChanged: (v) => setState(() => _query = v), decoration: const InputDecoration(hintText: 'Search by note or category', prefixIcon: Icon(Icons.search_rounded))),
-        const SizedBox(height: 12),
-        ...children,
-      ]);
-    }
+  Widget _searchPage() {
+    final s = context.skin, store = context.store;
+    final query = _field.text.trim().toLowerCase();
+    final shown = store.txns.where((t) => query.isEmpty || '${t.category} ${t.sub} ${t.note} ${store.account(t.accountId)?.label}'.toLowerCase().contains(query)).toList();
+    return Sheet(title: 'Search', children: [
+      TextField(
+        controller: _field,
+        autofocus: true,
+        textInputAction: TextInputAction.search,
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => _remember(),
+        decoration: const InputDecoration(hintText: 'Search by note or category', prefixIcon: Icon(Icons.search_rounded)),
+      ),
+      if (query.isEmpty && store.searches.isNotEmpty) ...[
+        Heading('Recent', more: 'Clear', onMore: () => guard(context, () => store.saveSearches([]))),
+        Chips(store.searches, selected: const {}, onPick: (i) => setState(() => _field.text = store.searches[i])),
+      ],
+      if (shown.isEmpty) Padding(padding: const EdgeInsets.all(32), child: Text('No entries', textAlign: TextAlign.center, style: TextStyle(color: s.mute))) else ..._rows(shown),
+    ]);
+  }
 
-    final spent = sumOf(shown, TxnKind.expense);
-    final muted = TextStyle(fontSize: 12, color: s.heroMute);
-    var compare = '';
-    if (_range != Range.all) {
-      final end = addDays(span.start, -1);
-      final before = Span.of(_range, 0, end, end);
-      final then = sumOf(matching.where((t) => before.contains(t.date)), TxnKind.expense);
-      final name = _range == Range.month ? monthNames[before.start.month - 1] : 'the ${_range.name} before';
-      if (then != 0) compare = ' · ${money((spent - then).abs())} ${spent > then ? 'more' : 'less'} than $name';
-    }
+  @override
+  Widget build(BuildContext context) {
+    if (widget.search) return _searchPage();
+    final s = context.skin, store = context.store;
+    final today = dateOnly(DateTime.now());
+    final account = store.account(widget.account);
+    final all = store.txns.where((t) => (widget.category == null || (t.kind != TxnKind.transfer && t.category == widget.category)) && (widget.account == null || t.accountId == widget.account || t.toAccountId == widget.account)).toList();
+    final newest = all.isEmpty || all.first.date.isBefore(today) ? today : dateOnly(all.first.date);
+    final span = _range == Range.all ? Span(Range.all, all.isEmpty ? today : dateOnly(all.last.date), newest) : Span.of(_range, 0, _at, _at);
+    final within = all.where((t) => span.contains(t.date)).toList();
+    final shown = widget.account != null ? within : within.where((t) => _income ? t.kind == TxnKind.income : t.kind != TxnKind.income).toList();
     final pushed = ModalRoute.of(context)?.canPop ?? false;
+    final title = widget.category ?? account?.label ?? 'Activity';
 
+    Widget tab(bool income, String label, int value) => Expanded(
+          child: Semantics(
+            selected: income == _income,
+            child: Tile(
+              color: income == _income ? s.b : Color.alphaBlend(s.onHero.withValues(alpha: 0.12), s.hero),
+              onTap: () => setState(() => _income = income),
+              child: DefaultTextStyle.merge(
+                style: TextStyle(color: income == _income ? onTint : s.onHero),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(label, style: const TextStyle(fontSize: 12)),
+                  SizedBox(height: 28, child: FittedBox(fit: BoxFit.scaleDown, child: Text(money(value), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)))),
+                ]),
+              ),
+            ),
+          ),
+        );
+
+    const ranges = [Range.day, Range.week, Range.month, Range.year, Range.all];
     return HeroPage(
-      bottom: pushed ? SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(48, 6, 48, 10), child: BigButton('Add spend', onTap: () => addEntry(context)))) : null,
+      bottom: pushed ? SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Add spend', onTap: () => addEntry(context, from: widget.account)))) : null,
       header: [
         Row(children: [
           if (pushed) IconButton(tooltip: 'Back', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
-          const Expanded(child: Text('Activity', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
+          Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
+          IconButton(tooltip: 'Search', onPressed: () => push(context, const ActivityScreen(search: true)), icon: const Icon(Icons.search_rounded)),
         ]),
+        if (widget.account == null && widget.category == null) ...[
+          const SizedBox(height: 12),
+          Row(spacing: 10, children: [tab(false, 'Money out', sumOf(within, TxnKind.expense)), tab(true, 'Money in', sumOf(within, TxnKind.income))]),
+        ],
         Segments(
           const ['Day', 'Week', 'Month', 'Year', 'All'],
-          selected: const [Range.day, Range.week, Range.month, Range.year, Range.all].indexOf(_range),
-          onPick: (i) => _go(const [Range.day, Range.week, Range.month, Range.year, Range.all][i], _at),
+          selected: ranges.indexOf(_range),
+          onPick: (i) => _go(ranges[i], _at),
           ink: s.onHero,
           mute: s.heroMute,
           dot: s.onHero == Colors.white ? s.b : s.ink,
           alignment: Alignment.center,
         ),
-        const SizedBox(height: 8),
         Row(children: [
           if (_range != Range.all) IconButton(tooltip: 'Earlier', onPressed: () => _step(-1), icon: const Icon(Icons.chevron_left_rounded)),
-          Expanded(child: Text(span.label, textAlign: TextAlign.center, style: muted)),
+          Expanded(child: Text(span.label, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: s.heroMute))),
           if (_range != Range.all) IconButton(tooltip: 'Later', onPressed: () => _step(1), icon: const Icon(Icons.chevron_right_rounded)),
         ]),
-        FittedBox(fit: BoxFit.scaleDown, child: Text(money(spent), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w700))),
-        Text('In ${money(sumOf(shown, TxnKind.income))}$compare', textAlign: TextAlign.center, style: muted),
-        const SizedBox(height: 16),
-        _chart(context, span, matching),
       ],
-      children: children,
+      children: _rows(shown, byMonth: _range == Range.year || _range == Range.all),
     );
-  }
-
-  Widget _chart(BuildContext context, Span span, List<Txn> txns) {
-    final s = context.skin;
-    final buckets = bucketsOf(span);
-    final values = [for (final b in buckets) sumOf(txns.where((t) => b.contains(t.date)), TxnKind.expense)];
-    final most = values.fold(1, (m, v) => v > m ? v : m);
-    final marked = _range == Range.day ? _at : dateOnly(DateTime.now());
-    String short(Span b) => switch (b.range) { Range.day => shortDate(b.start), Range.month => '${monthNames[b.start.month - 1].substring(0, 3)} ${b.start.year}', _ => '${b.start.year}' };
-    return Column(children: [
-      SizedBox(
-        height: 100,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final (i, b) in buckets.indexed)
-            Expanded(
-              child: Semantics(
-                button: true,
-                label: '${short(b)} ${money(values[i])}',
-                onTap: () => _go(b.range, b.start),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _go(b.range, b.start),
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Container(
-                      height: 4 + 96 * values[i] / most,
-                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                      constraints: const BoxConstraints(maxWidth: 22),
-                      decoration: BoxDecoration(color: b.contains(marked) ? s.b : s.onHero.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(6)),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ]),
-      ),
-      const SizedBox(height: 6),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        for (final b in [buckets.first, buckets.last]) Text(short(b), style: TextStyle(fontSize: 10, color: s.heroMute)),
-      ]),
-    ]);
   }
 }

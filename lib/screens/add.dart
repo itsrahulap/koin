@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../ledger.dart';
@@ -7,9 +5,16 @@ import '../models.dart';
 import '../period.dart';
 import '../ui.dart';
 import 'accounts.dart';
+import 'categories.dart';
 
 Future<void> addEntry(BuildContext context, {Txn? existing, TxnKind kind = TxnKind.expense, String? from, String? to, int? amount}) =>
     push(context, context.store.accounts.isEmpty ? const AccountForm() : AddScreen(existing: existing, kind: kind, from: from, to: to, amount: amount));
+
+String typed(String text, String key) {
+  if (key == '<') return text.isEmpty ? text : text.substring(0, text.length - 1);
+  final next = key == '.' && text.isEmpty ? '0.' : (text == '0' && key != '.' ? key : '$text$key');
+  return RegExp(r'^\d{0,9}(\.\d{0,2})?$').hasMatch(next) ? next : text;
+}
 
 class AddScreen extends StatefulWidget {
   const AddScreen({super.key, this.existing, this.kind = TxnKind.expense, this.from, this.to, this.amount});
@@ -29,19 +34,12 @@ class _AddScreenState extends State<AddScreen> {
   late var _category = _old?.category;
   late var _sub = _old?.sub ?? '';
   late var _date = _old?.date ?? DateTime.now();
-  late final _amount = TextEditingController(text: (_old?.amount ?? widget.amount) == null ? '' : plain((_old?.amount ?? widget.amount)!));
-  late final _note = TextEditingController(text: _old?.note ?? '');
+  late var _amount = (_old?.amount ?? widget.amount) == null ? '' : plain((_old?.amount ?? widget.amount)!);
+  late var _note = _old?.note ?? '';
   var _saving = false;
 
-  @override
-  void dispose() {
-    _amount.dispose();
-    _note.dispose();
-    super.dispose();
-  }
-
   Future<void> _save(String from, String? to) async {
-    final amount = parseMoney(_amount.text) ?? 0;
+    final amount = parseMoney(_amount) ?? 0;
     if (amount <= 0) return toast(context, 'Enter an amount');
     if (_kind == TxnKind.transfer && (to == null || to == from)) return toast(context, 'Pick two different accounts');
     if (_saving) return;
@@ -54,7 +52,7 @@ class _AddScreenState extends State<AddScreen> {
     final transfer = _kind == TxnKind.transfer;
     final txn = Txn(
         id: _old?.id, kind: _kind, amount: amount, date: _date, accountId: from, toAccountId: transfer ? to : null,
-        category: transfer ? 'Other' : _category ?? 'Other', sub: transfer ? '' : _sub, note: _note.text.trim(),
+        category: transfer ? 'Other' : _category ?? 'Other', sub: transfer ? '' : _sub, note: _note,
         salary: _kind == TxnKind.income && _category == 'Salary');
     final ok = await guard(context, () => context.store.saveTxn(txn));
     _saving = false;
@@ -75,131 +73,294 @@ class _AddScreenState extends State<AddScreen> {
     if (await guard(context, () => context.store.deleteTxn(_old!.id)) && mounted) Navigator.pop(context);
   }
 
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: _date.isAfter(now) ? _date : now);
+    if (picked != null && mounted) setState(() => _date = DateTime(picked.year, picked.month, picked.day, _date.hour, _date.minute));
+  }
+
+  Future<void> _editNote() async {
+    final note = await askText(context, 'Note', _note);
+    if (note != null && mounted) setState(() => _note = note);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.skin, store = context.store;
     if (store.accounts.isEmpty) return const Sheet(title: 'New entry', close: true, children: [Text('Add a bank first.')]);
-    final expense = _kind == TxnKind.expense;
+    final expense = _kind == TxnKind.expense, transfer = _kind == TxnKind.transfer;
     final current = store.account(_from);
     final last = lastSource(store);
-    final source = current?.type ?? (group(store, last).isNotEmpty ? last : store.accounts.first.type);
-    final options = expense ? group(store, source) : store.accounts;
-    final from = current?.id ?? options.first.id;
-    final others = store.accounts.where((a) => a.id != from).toList();
-    final to = others.any((a) => a.id == _to) ? _to : others.firstOrNull?.id;
-    final categories = store.categoriesOf(_kind);
-    final category = categories.where((c) => c.name == _category).firstOrNull;
+    final from = current ?? (expense && group(store, last).isNotEmpty ? group(store, last).first : store.accounts.first);
+    final others = store.accounts.where((a) => a.id != from.id).toList();
+    final to = others.where((a) => a.id == _to).firstOrNull ?? others.firstOrNull;
+    final category = store.categoriesOf(_kind).where((c) => c.name == _category).firstOrNull;
+    final dot = _amount.indexOf('.');
+    final whole = (dot < 0 ? _amount : _amount.substring(0, dot)).replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ' ');
+    final shown = _amount.isEmpty ? '₹0' : '₹$whole${dot < 0 ? '' : _amount.substring(dot)}';
+    final keyHeight = ((MediaQuery.sizeOf(context).height - (transfer ? 510 : 480)) / 4).clamp(44.0, 64.0);
 
-    Widget accounts(List<Account> list, String? selected, ValueChanged<String> onPick) =>
-        Chips([for (final a in list) a.label], selected: {list.indexWhere((a) => a.id == selected)}, tint: s.a, onPick: (i) => setState(() => onPick(list[i].id)));
+    Widget accountRow(String label, Account a, ValueChanged<String> onPick, {String? blocked}) => PickRow(
+          icon: sourceIcon(a.type),
+          tint: s.a,
+          label: label,
+          value: a.last4.isEmpty ? a.label : '${a.label} •••• ${a.last4}',
+          onTap: () async {
+            final id = await pickAccount(context, title: label, selected: a.id, blocked: blocked);
+            if (id != null && mounted) setState(() => onPick(id));
+          },
+        );
 
-    Widget choice(AccountType value, String sub) {
-      final on = source == value;
-      final list = group(store, value);
-      return ListTile(
-        contentPadding: EdgeInsets.zero,
-        dense: true,
-        selected: on,
-        leading: Icon(on ? Icons.check_circle_rounded : Icons.circle_outlined, color: on ? s.ink : s.line, size: 28),
-        title: Text(sourceName(value), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: s.ink)),
-        subtitle: Text(list.isEmpty ? 'Tap to add' : sub, style: TextStyle(fontSize: 12, color: s.mute)),
-        onTap: () => list.isEmpty ? push(context, AccountForm(type: value)) : setState(() => _from = list.first.id),
-      );
-    }
+    Widget quiet(IconData icon, String label, VoidCallback onTap) => TextButton.icon(
+          style: TextButton.styleFrom(foregroundColor: s.mute),
+          icon: Icon(icon, size: 16),
+          label: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          onPressed: onTap,
+        );
+
+    Widget key(String value) => Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Semantics(
+              button: true,
+              label: value == '<' ? 'Delete digit' : null,
+              child: Tile(
+                color: s.soft,
+                padding: EdgeInsets.zero,
+                onTap: () => setState(() => _amount = typed(_amount, value)),
+                child: SizedBox(
+                  height: keyHeight - 8,
+                  child: Center(child: value == '<' ? Icon(Icons.backspace_outlined, color: s.ink) : Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
+                ),
+              ),
+            ),
+          ),
+        );
 
     return Sheet(
       close: true,
-      title: _old == null ? 'New entry' : 'Edit entry',
+      title: _old != null ? 'Edit entry' : (expense ? 'New spend' : 'New entry'),
       onDelete: _old == null ? null : _delete,
-      bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Save', onTap: () => _save(from, to))),
+      bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Save', onTap: () => _save(from.id, to?.id))),
       children: [
-        Segments(const ['Spend', 'Income', 'Transfer'], selected: const [TxnKind.expense, TxnKind.income, TxnKind.transfer].indexOf(_kind), onPick: (i) => setState(() {
+        Segments(const ['Spend', 'Income', 'Transfer'], alignment: Alignment.center, selected: const [TxnKind.expense, TxnKind.income, TxnKind.transfer].indexOf(_kind), onPick: (i) => setState(() {
           final next = const [TxnKind.expense, TxnKind.income, TxnKind.transfer][i];
           if (next == _kind) return;
           _kind = next;
           _category = null;
           _sub = '';
         })),
-        SizedBox(
-          height: shortScreen(context) ? 120 : 210,
-          child: CustomPaint(
-            painter: _Dial(s.a, s.ink),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 60),
-                child: TextField(
-                  controller: _amount,
-                  autofocus: _old == null && widget.amount == null,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: moneyInput,
-                  onChanged: (_) => setState(() {}),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: _amount.text.length > 7 ? 26 : 36, fontWeight: FontWeight.w700),
-                  decoration: const InputDecoration(hintText: '₹0', filled: false, border: InputBorder.none),
-                ),
-              ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: SizedBox(height: 56, child: FittedBox(fit: BoxFit.scaleDown, child: Text(shown, style: TextStyle(fontSize: 46, fontWeight: FontWeight.w800, color: _amount.isEmpty ? s.mute : s.ink)))),
+        ),
+        Wrap(alignment: WrapAlignment.center, children: [
+          quiet(Icons.calendar_today_rounded, dayText(_date) == dayText(DateTime.now()) ? 'Today' : dayText(_date), _pickDate),
+          quiet(Icons.notes_rounded, _note.isEmpty ? 'Add note' : _note, _editNote),
+        ]),
+        const SizedBox(height: 6),
+        if (transfer) ...[
+          accountRow('From', from, (id) => _from = id),
+          Center(
+            child: IconButton(
+              tooltip: 'Swap accounts',
+              style: IconButton.styleFrom(backgroundColor: s.btn, foregroundColor: s.onBtn),
+              onPressed: to == null ? null : () => setState(() {
+                _from = to.id;
+                _to = from.id;
+              }),
+              icon: const Icon(Icons.swap_vert_rounded),
             ),
           ),
-        ),
-        Center(
-          child: TextButton.icon(
-            icon: const Icon(Icons.calendar_today_rounded, size: 18),
-            label: Text(dayText(_date)),
-            onPressed: () async {
-              final now = DateTime.now();
-              final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: _date.isAfter(now) ? _date : now);
-              if (picked != null) setState(() => _date = DateTime(picked.year, picked.month, picked.day, _date.hour, _date.minute));
+          const SizedBox(height: 6),
+          if (to != null)
+            accountRow('To', to, (id) => _to = id, blocked: from.id)
+          else
+            PickRow(icon: Icons.add_rounded, tint: s.a, label: 'To', value: 'Add another account', onTap: () => push(context, const AccountForm())),
+        ] else ...[
+          accountRow(expense ? 'Paid from' : 'Into', from, (id) => _from = id),
+          PickRow(
+            icon: category?.iconFor(_sub) ?? Icons.category_rounded,
+            tint: s.b,
+            label: 'Category',
+            value: category == null ? 'Choose' : (_sub.isEmpty ? category.name : '${category.name} › $_sub'),
+            onTap: () async {
+              final picked = await pickCategory(context, _kind, _category, _sub);
+              if (picked != null && mounted) {
+                setState(() {
+                  _category = picked.$1;
+                  _sub = picked.$2;
+                });
+              }
             },
           ),
-        ),
-        if (expense) ...[
-          choice(AccountType.bank, 'Paid straight from your bank'),
-          choice(AccountType.cash, 'Paid in notes and coins'),
-          choice(AccountType.card, 'Added to the next bill'),
-          const SizedBox(height: 6),
-          accounts(options, from, (id) => _from = id),
-        ] else ...[
-          Heading(_kind == TxnKind.income ? 'Into' : 'From'),
-          accounts(options, from, (id) => _from = id),
-          if (_kind == TxnKind.transfer) ...[
-            const Heading('To'),
-            accounts(others, to, (id) => _to = id),
-          ],
         ],
-        if (_kind != TxnKind.transfer) ...[
-          const Heading('Category'),
-          Chips([for (final c in categories) c.name], selected: {categories.indexWhere((c) => c.name == _category)}, onPick: (i) => setState(() {
-            _category = categories[i].name;
-            _sub = '';
-          })),
-          if (category != null && category.subs.isNotEmpty) ...[
-            const Heading('Subcategory'),
-            Chips(category.subs, selected: {category.subs.indexOf(_sub)}, tint: s.a, onPick: (i) => setState(() => _sub = _sub == category.subs[i] ? '' : category.subs[i])),
-          ],
-        ],
-        const SizedBox(height: 16),
-        TextField(controller: _note, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Note (optional)')),
+        Column(children: [
+          for (final row in const [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['.', '0', '<']]) Row(children: [for (final v in row) key(v)]),
+        ]),
       ],
     );
   }
 }
 
-class _Dial extends CustomPainter {
-  _Dial(this.track, this.ink);
-  final Color track, ink;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromCircle(center: size.center(const Offset(0, 8)), radius: math.min(size.height / 2 - 10, size.width / 2 - 20));
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 10;
-    canvas.drawArc(rect, math.pi * 0.75, math.pi * 1.5, false, paint..color = track);
-    canvas.drawArc(rect, math.pi * 0.75, math.pi * 0.4, false, paint
-      ..color = ink
-      ..strokeWidth = 5);
-  }
+Future<T?> _bottomSheet<T>(BuildContext context, Widget child) => showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: context.skin.sheet,
+      builder: (c) => SafeArea(child: SizedBox(height: MediaQuery.sizeOf(c).height * 0.7, child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: child))),
+    );
 
+Future<String?> pickAccount(BuildContext context, {required String title, required String selected, String? blocked}) {
+  var type = context.store.account(selected)?.type ?? AccountType.bank;
+  return _bottomSheet<String>(
+    context,
+    StatefulBuilder(builder: (context, setSheet) {
+      final s = context.skin, store = context.store;
+      return _Split(
+        title: title,
+        rail: [
+          for (final t in sources) (sourceIcon(t), t == AccountType.card ? 'Card' : sourceName(t), t == type, () => setSheet(() => type = t)),
+        ],
+        children: [
+          for (final a in group(store, type))
+            _Choice(
+              title: a.label,
+              sub: a.id == blocked ? 'Moving from' : money(balanceNow(a, store.txns)),
+              selected: a.id == selected,
+              onTap: a.id == blocked ? null : () => Navigator.pop(context, a.id),
+            ),
+          if (type != AccountType.cash || group(store, type).isEmpty)
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: s.ink),
+              icon: const Icon(Icons.add_rounded),
+              label: Text('Add ${type == AccountType.card ? 'card' : type.name}'),
+              onPressed: () => push(context, AccountForm(type: type)),
+            ),
+        ],
+      );
+    }),
+  );
+}
+
+Future<(String, String)?> pickCategory(BuildContext context, TxnKind kind, String? selected, String sub) {
+  var open = selected ?? (context.store.categoriesOf(kind).firstOrNull?.name ?? 'Other');
+  var chosen = sub;
+  return _bottomSheet<(String, String)>(
+    context,
+    StatefulBuilder(builder: (context, setSheet) {
+      final s = context.skin, store = context.store;
+      final list = store.categoriesOf(kind);
+      Widget add(String label, VoidCallback onTap) => TextButton.icon(style: TextButton.styleFrom(foregroundColor: s.ink), icon: const Icon(Icons.add_rounded), label: Text(label), onPressed: onTap);
+      if (kind == TxnKind.income) {
+        return _Split(
+          title: 'Category',
+          children: [
+            for (final c in list) _Choice(title: c.name, selected: c.name == selected, onTap: () => Navigator.pop(context, (c.name, ''))),
+            add('Add category', () => push(context, CategoryForm(kind))),
+          ],
+        );
+      }
+      final index = list.indexWhere((c) => c.name == open);
+      final category = list[index < 0 ? 0 : index];
+      return _Split(
+        title: 'Category',
+        rail: [
+          for (final c in list) (c.iconFor(''), c.name, c.name == category.name, () => setSheet(() {
+            open = c.name;
+            chosen = '';
+          })),
+        ],
+        done: () => Navigator.pop(context, (category.name, chosen)),
+        children: [
+          _Choice(title: '${category.name} only', selected: chosen.isEmpty, onTap: () => setSheet(() => chosen = '')),
+          for (final x in category.subs) _Choice(title: x, selected: chosen == x, onTap: () => setSheet(() => chosen = x)),
+          add('Add subcategory', () async {
+            final name = await askName(context, 'New subcategory');
+            if (name == null || !context.mounted) return;
+            if (category.subs.any((x) => x.toLowerCase() == name.toLowerCase())) return toast(context, 'That name is taken');
+            if (await guard(context, () => store.saveCategory(kind, list.indexOf(category), category.copyWith(subs: [...category.subs, name])))) setSheet(() => chosen = name);
+          }),
+          add('Add category', () => push(context, CategoryForm(kind))),
+        ],
+      );
+    }),
+  );
+}
+
+class _Split extends StatelessWidget {
+  const _Split({required this.title, required this.children, this.rail = const [], this.done});
+  final String title;
+  final List<(IconData, String, bool, VoidCallback)> rail;
+  final List<Widget> children;
+  final VoidCallback? done;
   @override
-  bool shouldRepaint(_Dial old) => old.track != track || old.ink != ink;
+  Widget build(BuildContext context) {
+    final s = context.skin;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 10),
+      Expanded(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (rail.isNotEmpty) ...[
+            Container(
+              width: 92,
+              decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(18)),
+              child: ListView(padding: const EdgeInsets.all(6), children: [
+                for (final (icon, label, on, tap) in rail)
+                  Semantics(
+                    button: true,
+                    selected: on,
+                    child: InkWell(
+                      onTap: tap,
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                        decoration: BoxDecoration(color: on ? s.sheet : Colors.transparent, borderRadius: BorderRadius.circular(14)),
+                        child: Column(children: [
+                          Icon(icon, size: 22, color: on ? s.ink : s.mute),
+                          const SizedBox(height: 4),
+                          Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w700 : null)),
+                        ]),
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
+            const SizedBox(width: 12),
+          ],
+          Expanded(child: ListView(padding: EdgeInsets.zero, children: children)),
+        ]),
+      ),
+      if (done != null) ...[const SizedBox(height: 10), BigButton('Done', onTap: done)],
+    ]);
+  }
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice({required this.title, this.sub, required this.selected, required this.onTap});
+  final String title;
+  final String? sub;
+  final bool selected;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.skin;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        selected: selected,
+        child: Tile(
+          color: selected ? s.b : s.soft,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          onTap: onTap,
+          child: Row(children: [
+            Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, color: onTap == null ? s.mute : null))),
+            if (sub != null) Text(sub!, style: TextStyle(fontSize: 12, color: selected ? onTint : s.mute)),
+            if (selected) const Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.check_rounded, size: 18, color: onTint)),
+          ]),
+        ),
+      ),
+    );
+  }
 }

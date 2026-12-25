@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koin/ledger.dart';
 import 'package:koin/models.dart';
 import 'package:koin/period.dart';
+import 'package:koin/screens/add.dart';
 import 'package:koin/store.dart';
 import 'package:koin/ui.dart';
 
@@ -51,5 +52,13 @@ void main() {
     final restored = Store();
     await restored.importBackup(store.exportBackup());
     expect(restored.skin, 'mono');
+  });
+  test('keypad keeps the amount a valid number and icon words match the icons', () {
+    var text = '';
+    for (final key in ['.', '5', '0', '1', '.']) {
+      text = typed(text, key);
+    }
+    expect((text, typed(text, '<'), typed('0', '7'), typed('123456789', '1')), ('0.50', '0.5', '7', '123456789'));
+    expect(iconWords.split(' ').length, appIcons.length);
   });
 }

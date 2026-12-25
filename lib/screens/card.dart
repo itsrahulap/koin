@@ -181,92 +181,62 @@ class CardScreen extends StatelessWidget {
     final today = dateOnly(DateTime.now());
     final status = cardStatus(card, store.txns, today);
     final cycle = store.txns.where((t) => (t.accountId == id || t.toAccountId == id) && dateOnly(t.date).isAfter(status.statementDate)).toList();
-    final parts = byCategory(cycle);
-    final left = status.dueDate.difference(today).inDays;
-    Widget stat(IconData icon, String value, String label) => Expanded(
-          child: Column(children: [
-            Icon(icon, color: s.mute),
-            const SizedBox(height: 6),
-            FittedBox(child: Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
-            Text(label, style: TextStyle(fontSize: 12, color: s.mute)),
-          ]),
-        );
-    return HeroPage(
-      header: [
-        Row(children: [
-          IconButton(tooltip: 'Back', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
-          const Spacer(),
-          IconButton(tooltip: 'Edit card', onPressed: () => push(context, AccountForm(account: card)), icon: const Icon(Icons.edit_rounded)),
-        ]),
-        Row(children: [
-          Container(
-            width: 96,
-            height: 132,
-            decoration: BoxDecoration(color: s.a, borderRadius: BorderRadius.circular(18)),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Icon(Icons.credit_card_rounded, size: 44, color: onTint),
-              if (card.last4.isNotEmpty) Text('•••• ${card.last4}', style: const TextStyle(fontSize: 11, color: onTint)),
-            ]),
-          ),
-          const SizedBox(width: 20),
-          Expanded(
+    final next = dayInMonth(status.statementDate.year, status.statementDate.month + 1, card.statementDay);
+    final used = card.limit > 0 ? status.outstanding / card.limit : 0.0;
+    final due = status.billed > 0;
+
+    Widget half(Color color, String title, int amount, Widget foot) => Expanded(
+          child: Tile(
+            color: color,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(card.label, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-              Text('Bill on ${card.statementDay} · due on ${card.dueDay}', style: TextStyle(fontSize: 12, color: s.heroMute)),
-              if (card.limit > 0) Text('${money(card.limit - status.outstanding)} available', style: TextStyle(fontSize: 12, color: s.heroMute)),
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+              SizedBox(height: 34, child: FittedBox(child: Text(money(amount), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)))),
+              const SizedBox(height: 8),
+              SizedBox(height: 36, child: Align(alignment: Alignment.centerLeft, child: foot)),
             ]),
           ),
-        ]),
-      ],
-      bottom: Material(
-        color: s.hero,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(status.billed > 0 ? 'Bill ${money(status.billed)}' : 'Nothing due', style: TextStyle(color: s.onHero, fontWeight: FontWeight.w600)),
-                  if (status.billed > 0) Text('Due ${shortDate(status.dueDate)}', style: TextStyle(fontSize: 12, color: s.heroMute)),
-                ]),
-              ),
-              FilledButton(style: FilledButton.styleFrom(backgroundColor: s.b, foregroundColor: onTint), onPressed: () => payCard(context, card, status), child: const Text('Pay')),
+        );
+
+    return Sheet(
+      title: card.label,
+      action: 'Edit card',
+      actionIcon: Icons.edit_rounded,
+      onAction: () => push(context, AccountForm(account: card)),
+      bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Add spend', onTap: () => addEntry(context, from: card.id))),
+      children: [
+        Tile(
+          color: s.hero,
+          padding: const EdgeInsets.all(20),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: s.onHero),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(card.last4.isEmpty ? card.label : '${card.label} •••• ${card.last4}', maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 10),
+              Amount(-status.outstanding, style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800)),
+              if (card.limit > 0) ...[
+                const SizedBox(height: 12),
+                Meter(used, color: s.onHero == Colors.white ? s.b : s.ink, track: s.onHero.withValues(alpha: 0.2)),
+                const SizedBox(height: 6),
+                Text('${(used * 100).clamp(0, 999).round()}% of ${money(card.limit)} used', style: TextStyle(fontSize: 12, color: s.heroMute)),
+              ],
             ]),
           ),
         ),
-      ),
-      children: [
-        DueCheck(card, status),
-        const SizedBox(height: 18),
-        Row(children: [
-          stat(Icons.credit_card_rounded, money(status.outstanding), 'Spent'),
-          stat(Icons.calendar_today_rounded, status.billed > 0 ? '${left.abs()}' : '–', status.billed > 0 && left < 0 ? 'Days late' : 'Days left'),
+        const SizedBox(height: 12),
+        Row(spacing: 10, children: [
+          half(s.a, due ? 'Pay by ${shortDate(status.dueDate)}' : 'Nothing due', status.billed,
+              FilledButton(style: FilledButton.styleFrom(backgroundColor: s.btn, foregroundColor: s.onBtn), onPressed: () => payCard(context, card, status), child: const Text('Pay'))),
+          half(s.d, 'Next bill ${shortDate(next)}', status.unbilled > 0 ? status.unbilled : 0, const Text('Still adding up', style: TextStyle(fontSize: 12))),
         ]),
-        const Heading('Since the last bill'),
-        if (parts.isNotEmpty)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-              for (final e in parts.entries)
-                Tile(
-                  color: tintOf(s, e.key),
-                  width: 108,
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 18),
-                  child: Center(
-                    child: Column(children: [
-                      Icon(categoryNamed(e.key, TxnKind.expense).iconFor(''), color: onTint),
-                      const SizedBox(height: 10),
-                      Text(e.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
-                      FittedBox(child: Text(money(e.value), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-                    ]),
-                  ),
-                ),
-            ]),
-          ),
-        const SizedBox(height: 10),
-        if (cycle.isEmpty) Text('No entries since ${shortDate(status.statementDate)}.', style: TextStyle(color: s.mute)),
+        const Heading('Where it went'),
+        Breakdown(byCategory(cycle)),
+        const SizedBox(height: 8),
+        Wrap(crossAxisAlignment: WrapCrossAlignment.center, alignment: WrapAlignment.spaceBetween, children: [
+          if (due && !status.confirmed)
+            TextButton(onPressed: () => guard(context, () => store.saveAccount(card.billed(status.billed + status.paidSince, status.statementDate))), child: const Text('Amount is right')),
+          TextButton(onPressed: () => editDue(context, card, status), child: Text(due ? 'Amount looks wrong? Edit  ›' : 'Set amount due  ›')),
+        ]),
+        if (cycle.isNotEmpty) const Heading('Since the last bill'),
         for (final t in cycle) txnItem(context, t, onTap: () => addEntry(context, existing: t)),
       ],
     );

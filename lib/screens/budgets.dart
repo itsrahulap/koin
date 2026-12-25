@@ -17,126 +17,86 @@ class BudgetsScreen extends StatelessWidget {
     final budgets = store.budgets;
     final main = budgets.where((b) => b.categories.isEmpty && b.period == Period.month).firstOrNull;
     final spent = main == null ? 0 : budgetSpent(main, store.txns, today);
-    final window = main == null ? null : budgetWindow(main, today);
-    final daysLeft = window == null ? 0 : window.to.difference(today).inDays + 1;
     final left = main == null ? 0 : main.limit - spent;
-    final used = main == null || main.limit == 0 ? 0 : spent * 100 ~/ main.limit;
-    final series = main == null ? null : budgetSeries(store.txns.where((t) => budgetCounts(main, t)), window!, today);
-    Widget stat(String value, String label) => Expanded(
-          child: Column(children: [
-            FittedBox(child: Text(value, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w300))),
-            Text(label, style: TextStyle(fontSize: 12, color: s.mute)),
-          ]),
-        );
-    Decoration soft() => BoxDecoration(shape: BoxShape.circle, color: s.soft, boxShadow: const [BoxShadow(color: Color(0x2A2A3A66), blurRadius: 24, offset: Offset(0, 10))]);
-    return Sheet(
-      title: 'Budgets',
-      action: '+ New',
-      onAction: () => push(context, const BudgetForm()),
-      children: [
-        if (main != null) ...[
-          Row(children: [
-            stat('$used%', 'used'),
-            stat(money(left > 0 && daysLeft > 0 ? left ~/ daysLeft ~/ 100 * 100 : 0), 'per day'),
-            stat('$daysLeft', 'days left'),
-          ]),
-          const SizedBox(height: 16),
-          Center(
-            child: GestureDetector(
-              onTap: () => push(context, BudgetScreen(main.id)),
-              child: Container(
-              width: 224,
-              height: 224,
-              decoration: soft(),
-              child: Stack(alignment: Alignment.center, children: [
-                Donut([(spent.clamp(0, main.limit), s.b), ((main.limit - spent).clamp(0, main.limit), s.line)], size: 200, stroke: 14, center: const SizedBox()),
-                Container(width: 148, height: 148, decoration: soft()),
-                SizedBox(
-                  width: 130,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    FittedBox(child: Amount(left, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w300))),
-                    Text('left of ${money(main.limit)}', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: s.mute)),
+    final rest = budgets.where((b) => b.id != main?.id).toList();
+
+    Widget envelope(Budget b, int i, double width) {
+      final used = budgetSpent(b, store.txns, today), left = b.limit - used;
+      final kept = b.limit > 0 ? (left / b.limit).clamp(0.0, 1.0) : 0.0;
+      final low = b.limit > 0 && used / b.limit > 0.8;
+      return SizedBox(
+        width: width,
+        height: 140,
+        child: Press((onPress) => ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: Material(
+                color: s.soft,
+                child: InkWell(
+                  onTap: () => push(context, BudgetScreen(b.id)),
+                  onHighlightChanged: onPress,
+                  child: Stack(fit: StackFit.expand, children: [
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Grow((t) => FractionallySizedBox(heightFactor: (left < 0 ? 1 : kept) * t, widthFactor: 1, child: ColoredBox(color: low ? const Color(0xFFF6B8B8) : s.tints[i % 4]))),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: DefaultTextStyle.merge(
+                        style: TextStyle(color: kept > 0.5 || left < 0 ? onTint : s.ink),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(b.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          const Spacer(),
+                          SizedBox(height: 26, child: FittedBox(child: Text(money(left.abs()), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)))),
+                          Text(left < 0 ? 'over' : 'left', style: const TextStyle(fontSize: 12)),
+                        ]),
+                      ),
+                    ),
                   ]),
                 ),
-              ]),
+              ),
             )),
+      );
+    }
+
+    return HeroPage(
+      header: [
+        Row(children: [
+          const Expanded(child: Text('Budgets', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
+          IconButton(tooltip: 'New budget', onPressed: () => push(context, const BudgetForm()), icon: const Icon(Icons.add_rounded)),
+        ]),
+        if (main != null) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            button: true,
+            child: GestureDetector(
+              onTap: () => push(context, BudgetScreen(main.id)),
+              child: Donut(
+                [(left.clamp(0, main.limit), s.onHero == Colors.white ? s.b : s.ink), (spent.clamp(0, main.limit), s.onHero.withValues(alpha: 0.2))],
+                size: 200,
+                stroke: 18,
+                track: s.onHero.withValues(alpha: 0.2),
+                center: SizedBox(
+                  width: 140,
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    FittedBox(child: Amount(left, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: s.onHero))),
+                    Text('left of ${money(main.limit)}', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: s.heroMute)),
+                  ]),
+                ),
+              ),
+            ),
           ),
-          if (series != null && series.values.length > 1) ...[
-            Heading('Spending', more: 'View  ›', onMore: () => push(context, BudgetScreen(main.id))),
-            SizedBox(height: 130, child: Grow((t) => CustomPaint(painter: _Growth(series.values, series.actual, main.limit, s, t), size: Size.infinite))),
-            Text('${money(spent)} so far · ${money(series.values.last)} by ${shortDate(window!.to)}', style: TextStyle(fontSize: 12, color: s.mute)),
-          ],
         ],
-        const Heading('All budgets'),
-        for (final b in budgets)
-          () {
-            final used = budgetSpent(b, store.txns, today), left = b.limit - used;
-            final ratio = b.limit > 0 ? used / b.limit : 0.0;
-            return Item(
-              boxed: true,
-              icon: appIcons[b.icon],
-              tint: s.tints[b.icon % 4],
-              title: b.name,
-              sub: '${money(used)} of ${money(b.limit)}',
-              value: money(left.abs()),
-              note: left < 0 ? 'over' : 'left',
-              color: left < 0 ? s.bad : null,
-              progress: ratio,
-              progressColor: ratio > 1 ? s.bad : (ratio > 0.8 ? s.warn : s.good),
-              onTap: () => push(context, BudgetScreen(b.id)),
-            );
-          }(),
+      ],
+      children: [
         if (budgets.isEmpty) Text('No budgets yet.', style: TextStyle(color: s.mute)),
+        LayoutBuilder(
+          builder: (context, box) => Wrap(spacing: 12, runSpacing: 12, children: [
+            for (final (i, b) in rest.indexed) envelope(b, i, (box.maxWidth - 12) / 2),
+          ]),
+        ),
       ],
     );
   }
-}
-
-class _Growth extends CustomPainter {
-  _Growth(this.values, this.actual, this.limit, this.s, this.grow);
-  final List<int> values;
-  final int actual, limit;
-  final Skin s;
-  final double grow;
-  @override
-  void paint(Canvas canvas, Size size) {
-    var top = limit;
-    for (final v in values) {
-      if (v > top) top = v;
-    }
-    if (top <= 0 || values.length < 2) return;
-    Offset at(int i) => Offset(6 + (size.width - 12) * i / (values.length - 1), size.height - 6 - (size.height - 12) * values[i] * grow / top);
-    if (actual < values.length) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(at(actual > 0 ? actual - 1 : 0).dx, 0, size.width, size.height), const Radius.circular(10)), Paint()..color = s.a.withValues(alpha: 0.35));
-    }
-    final line = Path()..moveTo(at(0).dx, at(0).dy);
-    for (var i = 1; i < values.length; i++) {
-      line.lineTo(at(i).dx, at(i).dy);
-    }
-    final area = Path.from(line)
-      ..lineTo(at(values.length - 1).dx, size.height)
-      ..lineTo(at(0).dx, size.height)
-      ..close();
-    canvas.drawPath(area, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [s.b.withValues(alpha: 0.5), s.b.withValues(alpha: 0)]).createShader(Offset.zero & size));
-    canvas.drawPath(line, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
-      ..color = s.mute);
-    final cap = size.height - 6 - (size.height - 12) * limit / top;
-    for (var x = 0.0; x < size.width; x += 10) {
-      canvas.drawLine(Offset(x, cap), Offset(x + 5, cap), Paint()..color = s.bad);
-    }
-    if (actual > 0) {
-      canvas.drawCircle(at(actual - 1), 7, Paint()..color = s.sheet);
-      canvas.drawCircle(at(actual - 1), 6, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = s.good);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Growth old) => true;
 }
 
 class BudgetScreen extends StatefulWidget {
@@ -174,18 +134,13 @@ class _BudgetScreenState extends State<BudgetScreen> {
     final chart = _chart(b, counted, window, periods, at, today, optimal);
     final picked = _picked != null && _picked! < chart.values.length ? _picked! : chart.values.length - 1;
 
-    final parts = <String, Map<String, int>>{};
+    final parts = <String, int>{};
+    final subs = <String, Map<String, int>>{};
     for (final t in counted) {
-      final subs = parts[t.category] ??= {};
-      subs[t.sub] = (subs[t.sub] ?? 0) + t.amount;
+      parts[t.category] = (parts[t.category] ?? 0) + t.amount;
+      final inner = subs[t.category] ??= {};
+      inner[t.sub] = (inner[t.sub] ?? 0) + t.amount;
     }
-    int total(Map<String, int> m) => m.values.fold(0, (a, v) => a + v);
-    final ordered = parts.entries.toList()..sort((x, y) => total(y.value) - total(x.value));
-    Color colour(int i) => [s.a, s.d, s.c, s.b][i % 4];
-    final covers = [
-      b.categories.isEmpty ? 'all categories' : '${b.categories.length} ${b.categories.length == 1 ? 'category' : 'categories'}',
-      b.accounts.isEmpty ? 'all accounts' : '${b.accounts.length} ${b.accounts.length == 1 ? 'account' : 'accounts'}',
-    ].join(', ');
 
     Widget stat(String label, int value) => Expanded(
           child: Container(
@@ -197,7 +152,16 @@ class _BudgetScreenState extends State<BudgetScreen> {
             ]),
           ),
         );
-    final light = s.onHero != Colors.white;
+    Widget total(Color color, String label, int value, {Color? ink}) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: TextStyle(fontSize: 12, color: s.mute)),
+              SizedBox(height: 32, child: FittedBox(child: Amount(value, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: ink)))),
+            ]),
+          ),
+        );
 
     return HeroPage(
       header: [
@@ -211,87 +175,47 @@ class _BudgetScreenState extends State<BudgetScreen> {
           Expanded(child: Text(open ? 'From ${dayText(window.from)}' : '${shortDate(window.from)} – ${dayText(window.to)}', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: s.heroMute))),
           IconButton(tooltip: 'Later period', onPressed: back > 0 ? () => setState(() { _back = back - 1; _picked = null; }) : null, icon: const Icon(Icons.chevron_right_rounded)),
         ]),
-        Text(left < 0 ? 'Over budget by' : 'Left to spend', style: TextStyle(fontSize: 12, color: s.heroMute)),
-        Amount(left.abs(), style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700)),
-        Text('${money(spent)} spent of ${money(b.limit)}', style: TextStyle(fontSize: 12, color: s.heroMute)),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Row(spacing: 10, children: [stat('Daily average', average), stat('Daily optimal', optimal)]),
-        const SizedBox(height: 12),
-        if (chart.values.isNotEmpty) ...[
-          Text('${chart.labels[picked]}  ·  ${money(chart.values[picked])}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-          LayoutBuilder(builder: (context, box) {
-            void pick(double x) => setState(() => _picked = ((x / box.maxWidth) * (chart.span - 1)).round().clamp(0, chart.values.length - 1));
-            return GestureDetector(
-              onTapDown: (d) => pick(d.localPosition.dx),
-              onHorizontalDragUpdate: (d) => pick(d.localPosition.dx),
-              child: SizedBox(
-                height: 130,
-                child: Grow(
-                  key: ValueKey('$_view $back'),
-                  (t) => CustomPaint(size: Size(box.maxWidth, 130), painter: _Wave(chart.values, chart.forecast, chart.span, chart.line, picked, light ? s.ink : s.b, s.onHero, s.hero, t)),
-                ),
-              ),
-            );
-          }),
-        ],
-        Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
-          for (final (i, label) in ['Daily', 'Total', b.period == Period.month ? 'Months' : 'Periods'].indexed)
-            Semantics(
-              selected: i == _view,
-              button: true,
-              child: Material(
-                color: i == _view ? s.onHero : s.onHero.withValues(alpha: 0.1),
-                shape: const StadiumBorder(),
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: () => setState(() { _view = i; _picked = null; }),
-                  child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: i == _view ? s.hero : s.onHero))),
-                ),
-              ),
-            ),
-        ]),
       ],
       children: [
-        const Heading('Where it went'),
-        if (ordered.isEmpty) Text('Nothing spent in this period.', style: TextStyle(color: s.mute)),
-        if (spent > 0)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(9),
-            child: Row(spacing: 3, children: [
-              for (final (i, e) in ordered.indexed) Expanded(flex: (total(e.value) * 1000 ~/ spent).clamp(10, 1000), child: Container(height: 16, color: colour(i))),
-            ]),
-          ),
-        const SizedBox(height: 8),
-        for (final (i, e) in ordered.indexed) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(children: [
-              CircleAvatar(radius: 6, backgroundColor: colour(i)),
-              const SizedBox(width: 10),
-              Expanded(child: Text(e.key, maxLines: 1, overflow: TextOverflow.ellipsis)),
-              Text('${total(e.value) * 100 ~/ (spent == 0 ? 1 : spent)}%', style: TextStyle(fontSize: 12, color: s.mute)),
-              const SizedBox(width: 14),
-              Text(money(total(e.value)), style: const TextStyle(fontWeight: FontWeight.w700)),
-            ]),
-          ),
-          for (final x in e.value.entries.where((x) => x.key.isNotEmpty))
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 2, 0, 4),
-              child: Row(children: [
-                Expanded(child: Text(x.key, style: TextStyle(fontSize: 13, color: s.mute))),
-                Text(money(x.value), style: TextStyle(fontSize: 13, color: s.mute)),
-              ]),
-            ),
-        ],
-        const SizedBox(height: 14),
-        Tile(
-          color: s.soft,
-          onTap: () => push(context, BudgetForm(budget: b)),
-          child: Row(children: [
-            Expanded(child: Text('Counts $covers', style: const TextStyle(fontSize: 13))),
-            Icon(Icons.chevron_right_rounded, color: s.mute),
-          ]),
+        Row(spacing: 10, children: [
+          total(s.soft, 'Spent of ${money(b.limit)}', spent),
+          total(s.soft, left < 0 ? 'Over by' : 'Left', left.abs(), ink: left < 0 ? s.bad : null),
+        ]),
+        const SizedBox(height: 10),
+        Segments(
+          ['Daily', 'Total', b.period == Period.month ? 'Months' : 'Periods'],
+          selected: _view,
+          alignment: Alignment.center,
+          onPick: (i) => setState(() { _view = i; _picked = null; }),
         ),
+        if (chart.values.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(20)),
+            child: Column(children: [
+              Text('${chart.labels[picked]}  ·  ${money(chart.values[picked])}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              LayoutBuilder(builder: (context, box) {
+                void pick(double x) => setState(() => _picked = ((x / box.maxWidth) * (chart.span - 1)).round().clamp(0, chart.values.length - 1));
+                return GestureDetector(
+                  onTapDown: (d) => pick(d.localPosition.dx),
+                  onHorizontalDragUpdate: (d) => pick(d.localPosition.dx),
+                  child: SizedBox(
+                    height: 130,
+                    child: Grow(
+                      key: ValueKey('$_view $back'),
+                      (t) => CustomPaint(size: Size(box.maxWidth, 130), painter: _Wave(chart.values, chart.forecast, chart.span, chart.line, picked, s.good, s.ink, s.soft, t)),
+                    ),
+                  ),
+                );
+              }),
+            ]),
+          ),
+        ],
+        const Heading('Where it went'),
+        Breakdown(parts, subs: subs),
         Heading('Transactions', more: counted.isEmpty ? null : '${counted.length}'),
         if (counted.isEmpty) Text('No transactions in this period.', style: TextStyle(color: s.mute)),
         for (final (i, t) in counted.take(200).indexed) ...[
@@ -389,7 +313,7 @@ class BudgetForm extends StatefulWidget {
 }
 
 class _BudgetFormState extends State<BudgetForm> {
-  late final _name = TextEditingController(text: widget.budget?.name ?? '');
+  late var _name = widget.budget?.name ?? '';
   late final _limit = TextEditingController(text: widget.budget == null ? '' : plain(widget.budget!.limit));
   late final _every = TextEditingController(text: '${widget.budget?.every ?? 1}');
   late var _period = widget.budget?.period ?? Period.month;
@@ -402,57 +326,129 @@ class _BudgetFormState extends State<BudgetForm> {
 
   @override
   void dispose() {
-    _name.dispose();
     _limit.dispose();
     _every.dispose();
     super.dispose();
   }
 
+  Future<void> _part(String title, List<Widget> Function(BuildContext, VoidCallback Function(VoidCallback)) body) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        backgroundColor: context.skin.sheet,
+        builder: (_) => StatefulBuilder(builder: (c, setSheet) {
+          VoidCallback change(VoidCallback f) => () {
+                setState(f);
+                setSheet(() {});
+              };
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.75),
+              child: ListView(shrinkWrap: true, padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(c).bottom), children: [
+                Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                ...body(c, change),
+                const SizedBox(height: 12),
+                BigButton('Done', onTap: () => Navigator.pop(c)),
+              ]),
+            ),
+          );
+        }),
+      );
+
+  Future<void> _repeats() {
+    const periods = [Period.day, Period.week, Period.month, Period.year, Period.once];
+    return _part('Repeats', (c, change) {
+      Widget date(String label, DateTime? value, ValueChanged<DateTime> onPick) => Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: const Icon(Icons.calendar_today_rounded, size: 18),
+              label: Text('$label: ${value == null ? 'none' : dayText(value)}'),
+              onPressed: () async {
+                final picked = await showDatePicker(context: c, initialDate: value ?? _start, firstDate: DateTime(2000), lastDate: DateTime(2100));
+                if (picked != null) change(() => onPick(picked))();
+              },
+            ),
+          );
+      return [
+        Segments(const ['Day', 'Week', 'Month', 'Year', 'Once'], selected: periods.indexOf(_period), onPick: (i) => change(() => _period = periods[i])()),
+        if (_period != Period.once) ...[
+          const SizedBox(height: 12),
+          TextField(controller: _every, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Every how many ${_period.name}s')),
+        ],
+        const SizedBox(height: 8),
+        date('Starts', _start, (d) => _start = d),
+        if (_period == Period.once) date('Ends', _end, (d) => _end = d),
+      ];
+    });
+  }
+
+  Future<void> _categories() => _part('Categories', (c, change) {
+        final s = c.skin;
+        Widget check(bool? value, String label, VoidCallback onTap, {double indent = 0, Widget? trailing}) => Padding(
+              padding: EdgeInsets.only(left: indent),
+              child: Row(children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: onTap,
+                    child: Row(children: [
+                      Checkbox(value: value, tristate: true, onChanged: (_) => onTap()),
+                      Expanded(child: Text(label)),
+                    ]),
+                  ),
+                ),
+                ?trailing,
+              ]),
+            );
+        return [
+          Text('None picked means all spends. Open a category to pick subcategories.', style: TextStyle(fontSize: 12, color: s.mute)),
+          if (_picked.isNotEmpty) Align(alignment: Alignment.centerRight, child: TextButton(onPressed: change(() => _picked = {}), child: const Text('Clear'))),
+          for (final x in expenseCategories) ...[
+            check(
+              _picked.contains(x.name) ? true : (_picked.any((e) => e.startsWith('${x.name}/')) ? null : false),
+              x.name,
+              change(() => _picked = toggleCategory(_picked, x)),
+              trailing: x.subs.isEmpty
+                  ? null
+                  : IconButton(tooltip: 'Subcategories of ${x.name}', onPressed: change(() => _open = _open == x.name ? null : x.name), icon: Icon(_open == x.name ? Icons.expand_less_rounded : Icons.expand_more_rounded)),
+            ),
+            if (_open == x.name)
+              for (final sub in x.subs) check(_picked.contains(x.name) || _picked.contains('${x.name}/$sub'), sub, change(() => _picked = toggleCategory(_picked, x, sub)), indent: 32),
+          ],
+        ];
+      });
+
+  Future<void> _pickAccounts() => _part('Accounts', (c, change) {
+        final accounts = c.store.accounts;
+        return [
+          Text('None picked means all accounts.', style: TextStyle(fontSize: 12, color: c.skin.mute)),
+          const SizedBox(height: 8),
+          Chips([for (final a in accounts) a.label], selected: {for (final (i, a) in accounts.indexed) if (_accounts.contains(a.id)) i}, onPick: (i) => change(() => _accounts.contains(accounts[i].id) ? _accounts.remove(accounts[i].id) : _accounts.add(accounts[i].id))()),
+        ];
+      });
+
   @override
   Widget build(BuildContext context) {
     final b = widget.budget, s = context.skin, store = context.store;
-    const periods = [Period.day, Period.week, Period.month, Period.year, Period.once];
-    final accounts = store.accounts;
 
     Future<void> save() async {
       final limit = parseMoney(_limit.text) ?? 0;
       final every = int.tryParse(_every.text) ?? 0;
-      if (_name.text.trim().isEmpty || limit <= 0) return toast(context, 'Enter a name and an amount');
+      if (_name.trim().isEmpty || limit <= 0) return toast(context, 'Enter a name and an amount');
       if (_period != Period.once && (every < 1 || every > 366)) return toast(context, 'Repeat must be 1 to 366');
       if (_period == Period.once && _end != null && _end!.isBefore(_start)) return toast(context, 'The end date is before the start');
       final next = Budget(
-          id: b?.id, name: _name.text.trim(), limit: limit, icon: _icon, color: b?.color ?? 0, period: _period, every: _period == Period.once ? 1 : every,
+          id: b?.id, name: _name.trim(), limit: limit, icon: _icon, color: b?.color ?? 0, period: _period, every: _period == Period.once ? 1 : every,
           start: _start, end: _period == Period.once ? _end : null, accounts: _accounts, categories: _picked);
       if (await guard(context, () => store.saveBudget(next)) && context.mounted) Navigator.pop(context);
     }
 
-    Widget date(String label, DateTime? value, ValueChanged<DateTime> onPick) => Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            icon: const Icon(Icons.calendar_today_rounded, size: 18),
-            label: Text('$label: ${value == null ? 'none' : dayText(value)}'),
-            onPressed: () async {
-              final picked = await showDatePicker(context: context, initialDate: value ?? _start, firstDate: DateTime(2000), lastDate: DateTime(2100));
-              if (picked != null) setState(() => onPick(picked));
-            },
-          ),
-        );
-
-    Widget check(bool? value, String label, VoidCallback onTap, {double indent = 0, Widget? trailing}) => Padding(
-          padding: EdgeInsets.only(left: indent),
-          child: Row(children: [
-            Expanded(
-              child: InkWell(
-                onTap: onTap,
-                child: Row(children: [
-                  Checkbox(value: value, tristate: true, onChanged: (_) => onTap()),
-                  Expanded(child: Text(label)),
-                ]),
-              ),
-            ),
-            ?trailing,
-          ]),
-        );
+    final every = int.tryParse(_every.text) ?? 1;
+    final repeats = _period == Period.once
+        ? 'Once, from ${shortDate(_start)}${_end == null ? '' : ' to ${shortDate(_end!)}'}'
+        : 'Every ${every == 1 ? _period.name : '$every ${_period.name}s'}, from ${shortDate(_start)}';
+    final accounts = [for (final a in store.accounts) if (_accounts.contains(a.id)) a.label];
+    final categories = [for (final c in _picked) c.replaceFirst('/', ' › ')];
 
     return Sheet(
       title: b == null ? 'New budget' : 'Edit budget',
@@ -465,39 +461,30 @@ class _BudgetFormState extends State<BudgetForm> {
               if (await guard(context, () => store.deleteBudget(b.id))) navigator.popUntil((r) => r.isFirst);
             },
       children: [
-        TextField(controller: _name, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Name')),
+        Text('Amount', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: s.mute)),
+        TextField(
+          controller: _limit,
+          textAlign: TextAlign.center,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: moneyInput,
+          style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800),
+          decoration: const InputDecoration(hintText: '₹0', filled: false, border: InputBorder.none),
+        ),
         const SizedBox(height: 12),
-        TextField(controller: _limit, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: moneyInput, decoration: const InputDecoration(labelText: 'Amount')),
-        const SizedBox(height: 12),
-        IconField(_icon, onPick: (i) => setState(() => _icon = i)),
-        const Heading('Repeats'),
-        Segments(const ['Day', 'Week', 'Month', 'Year', 'Once'], selected: periods.indexOf(_period), onPick: (i) => setState(() => _period = periods[i])),
-        if (_period != Period.once) ...[
-          const SizedBox(height: 12),
-          TextField(controller: _every, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Every how many ${_period.name}s')),
-        ],
-        const SizedBox(height: 8),
-        date('Starts', _start, (d) => _start = d),
-        if (_period == Period.once) date('Ends', _end, (d) => _end = d),
-        const Heading('Accounts'),
-        Text('None picked means all accounts.', style: TextStyle(fontSize: 12, color: s.mute)),
-        const SizedBox(height: 8),
-        Chips([for (final a in accounts) a.label], selected: {for (final (i, a) in accounts.indexed) if (_accounts.contains(a.id)) i}, onPick: (i) => setState(() => _accounts.contains(accounts[i].id) ? _accounts.remove(accounts[i].id) : _accounts.add(accounts[i].id))),
-        Heading('Categories', more: _picked.isEmpty ? null : 'Clear', onMore: () => setState(() => _picked = {})),
-        Text('None picked means all spends. Open a category to pick subcategories.', style: TextStyle(fontSize: 12, color: s.mute)),
-        for (final c in expenseCategories) ...[
-          check(
-            _picked.contains(c.name) ? true : (_picked.any((e) => e.startsWith('${c.name}/')) ? null : false),
-            c.name,
-            () => setState(() => _picked = toggleCategory(_picked, c)),
-            trailing: c.subs.isEmpty
-                ? null
-                : IconButton(tooltip: 'Subcategories of ${c.name}', onPressed: () => setState(() => _open = _open == c.name ? null : c.name), icon: Icon(_open == c.name ? Icons.expand_less_rounded : Icons.expand_more_rounded)),
-          ),
-          if (_open == c.name)
-            for (final sub in c.subs)
-              check(_picked.contains(c.name) || _picked.contains('${c.name}/$sub'), sub, () => setState(() => _picked = toggleCategory(_picked, c, sub)), indent: 32),
-        ],
+        PickRow(icon: Icons.label_rounded, tint: s.a, label: 'Name', value: _name.isEmpty ? 'Add a name' : _name, onTap: () async {
+          final name = await askText(context, 'Name', _name);
+          if (name != null && mounted) setState(() => _name = name);
+        }),
+        PickRow(icon: Icons.repeat_rounded, tint: s.b, label: 'Repeats', value: repeats, onTap: () async {
+          await _repeats();
+          if (mounted) setState(() {});
+        }),
+        PickRow(icon: Icons.category_rounded, tint: s.c, label: 'Categories', value: categories.isEmpty ? 'All spends' : categories.join(', '), onTap: _categories),
+        PickRow(icon: Icons.account_balance_rounded, tint: s.d, label: 'Accounts', value: accounts.isEmpty ? 'All accounts' : accounts.join(', '), onTap: _pickAccounts),
+        PickRow(icon: appIcons[_icon], tint: s.a, label: 'Icon', value: 'Change', onTap: () async {
+          final picked = await Navigator.push<int>(context, MaterialPageRoute(builder: (_) => IconScreen(_icon, name: _name)));
+          if (picked != null && mounted) setState(() => _icon = picked);
+        }),
       ],
     );
   }

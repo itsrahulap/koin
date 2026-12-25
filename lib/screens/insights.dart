@@ -16,97 +16,196 @@ class InsightsScreen extends StatefulWidget {
 class _InsightsScreenState extends State<InsightsScreen> {
   var _range = Range.month;
   var _offset = 0;
+  var _all = false;
 
   @override
   Widget build(BuildContext context) {
     final s = context.skin, store = context.store;
-    final today = DateTime.now();
-    final span = Span.of(_range, _offset, today, store.txns.isEmpty ? today : store.txns.last.date);
-    final parts = byCategory(_range == Range.all ? store.txns : spendsIn(store, span.start, span.last));
-    final total = parts.values.fold(0, (a, b) => a + b);
-    Color colour(String name, int i) => [s.a, s.b, s.c, s.d, s.mute, s.ink][i % 6];
+    final today = dateOnly(DateTime.now());
+    final first = store.txns.isEmpty ? today : dateOnly(store.txns.last.date);
+    final span = Span.of(_range, _offset, today, first);
+    final spends = _range == Range.all ? store.txns.where((t) => t.kind == TxnKind.expense).toList() : spendsIn(store, span.start, span.last);
+    final parts = byCategory(spends);
+    final total = sumOf(spends, TxnKind.expense);
     final label = switch (_range) {
       Range.all => 'All time',
       Range.week => '${shortDate(span.start)} – ${shortDate(span.last)}',
       Range.year => '${span.start.year}',
       _ => '${monthNames[span.start.month - 1]} ${span.start.year}',
     };
+
+    var headline = 'You spent ${money(total)} in all.';
+    if (_range != Range.all) {
+      final before = Span.of(_range, _offset - 1, today, first);
+      final then = sumOf(spendsIn(store, before.start, before.last), TxnKind.expense);
+      final name = _range == Range.month ? monthNames[before.start.month - 1] : 'the ${_range.name} before';
+      headline = then == 0 ? 'You spent ${money(total)}.' : 'You spent ${money((total - then).abs())} ${total > then ? 'more' : 'less'} than in $name.';
+    }
+    if (parts.isNotEmpty) headline += ' Mostly ${parts.keys.take(2).join(' and ')}.';
+
+    final days = <DateTime, int>{};
+    final counts = <String, int>{};
+    for (final t in spends) {
+      days[dateOnly(t.date)] = (days[dateOnly(t.date)] ?? 0) + t.amount;
+      counts[t.category] = (counts[t.category] ?? 0) + 1;
+    }
+    final biggest = days.entries.fold<MapEntry<DateTime, int>?>(null, (m, e) => m == null || e.value > m.value ? e : m);
+    final often = counts.entries.fold<MapEntry<String, int>?>(null, (m, e) => m == null || e.value > m.value ? e : m);
+    final running = _range != Range.all && span.contains(today);
+    final passed = running ? today.difference(span.start).inHours ~/ 24 + 1 : 0;
+    final length = running ? span.last.difference(span.start).inHours ~/ 24 + 1 : 0;
+    final pace = running && passed > 0 ? total ~/ passed * length ~/ 100 * 100 : 0;
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+    Widget story(Color color, String title, String main, String foot, {Widget? extra, Color? ink}) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(22)),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: ink ?? onTint),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (title.isNotEmpty) Text(title, style: const TextStyle(fontSize: 12)),
+                Text(main, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                if (foot.isNotEmpty) Text(foot, style: const TextStyle(fontSize: 12)),
+                if (extra != null) ...[const SizedBox(height: 12), extra],
+              ]),
+            ),
+          ),
+        );
+
+    final most = parts.values.fold(1, (m, v) => v > m ? v : m);
+    final ranked = parts.entries.toList();
+    const ranges = [Range.week, Range.month, Range.year, Range.all];
+
     return Sheet(title: 'Insights', children: [
-      Segments(const ['Week', 'Month', 'Year', 'All'], selected: const [Range.week, Range.month, Range.year, Range.all].indexOf(_range), onPick: (i) => setState(() {
-        _range = const [Range.week, Range.month, Range.year, Range.all][i];
+      Segments(const ['Week', 'Month', 'Year', 'All'], selected: ranges.indexOf(_range), onPick: (i) => setState(() {
+        _range = ranges[i];
         _offset = 0;
       })),
       if (_range == Range.all)
         Padding(padding: const EdgeInsets.all(12), child: Text(label, textAlign: TextAlign.center))
       else
         Row(children: [
-        IconButton(tooltip: 'Earlier', onPressed: () => setState(() => _offset--), icon: const Icon(Icons.chevron_left_rounded)),
-        Expanded(child: Text(label, textAlign: TextAlign.center)),
-        IconButton(tooltip: 'Later', onPressed: _offset < 0 ? () => setState(() => _offset++) : null, icon: const Icon(Icons.chevron_right_rounded)),
-      ]),
-      Donut(
-        [for (final (i, e) in parts.entries.indexed) (e.value, colour(e.key, i))],
-        key: ValueKey('$label$total'),
-        center: Column(mainAxisSize: MainAxisSize.min, children: [
-          SizedBox(width: 140, child: FittedBox(fit: BoxFit.scaleDown, child: Text(money(total), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)))),
-          Text('spent', style: TextStyle(fontSize: 12, color: s.mute)),
+          IconButton(tooltip: 'Earlier', onPressed: () => setState(() => _offset--), icon: const Icon(Icons.chevron_left_rounded)),
+          Expanded(child: Text(label, textAlign: TextAlign.center)),
+          IconButton(tooltip: 'Later', onPressed: _offset < 0 ? () => setState(() => _offset++) : null, icon: const Icon(Icons.chevron_right_rounded)),
         ]),
-      ),
-      const Heading('Where it went'),
-      if (parts.isEmpty) Text('Nothing spent in this period.', style: TextStyle(color: s.mute)),
-      LayoutBuilder(
-        builder: (context, box) => Wrap(spacing: 12, runSpacing: 12, children: [
-          for (final (i, e) in parts.entries.indexed)
-            Tile(
-              color: s.soft,
-              width: (box.maxWidth - 12) / 2,
-              onTap: () => push(context, CategoryDetailScreen(e.key, span: span)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                CircleAvatar(radius: 24, backgroundColor: colour(e.key, i), child: Text('${total == 0 ? 0 : e.value * 100 ~/ total}%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: i % 6 >= 4 ? s.sheet : onTint))),
-                const SizedBox(height: 14),
-                Text(e.key, maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(money(-e.value), style: const TextStyle(fontWeight: FontWeight.w700)),
-              ]),
-            ),
-        ]),
-      ),
-      const Heading('Month by month'),
-      Bars(lastMonths(store, (_) => true)),
+      if (parts.isEmpty)
+        Text('Nothing spent in this period.', style: TextStyle(color: s.mute))
+      else ...[
+        story(s.hero, '', headline, '', ink: s.onHero),
+        if (biggest != null)
+          story(s.d, 'Biggest day', '${weekdays[biggest.key.weekday - 1]} ${biggest.key.day} · ${money(biggest.value)}', '',
+              extra: SizedBox(
+                height: 40,
+                child: Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 2, children: [
+                  for (final e in (days.entries.toList()..sort((a, b) => a.key.compareTo(b.key))).reversed.take(31).toList().reversed)
+                    Expanded(child: Container(height: 4 + 36 * e.value / biggest.value, decoration: BoxDecoration(color: e.key == biggest.key ? onTint : onTint.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(3)))),
+                ]),
+              )),
+        if (often != null) story(s.a, 'Most often', '${often.key}, ${often.value} ${often.value == 1 ? 'time' : 'times'}', '${money(parts[often.key]! ~/ often.value ~/ 100 * 100)} on average'),
+        if (pace > 0) story(s.b, 'At this pace', '${money(pace)} by ${shortDate(span.last)}', '', extra: Meter(pace == 0 ? 0 : total / pace, color: onTint, track: onTint.withValues(alpha: 0.15))),
+        const Heading('Where it went'),
+        for (final (i, e) in ranked.take(_all ? ranked.length : 5).indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Press((onPress) => ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Material(
+                    color: s.soft,
+                    child: InkWell(
+                      onTap: () => push(context, CategoryDetailScreen(e.key, span: span)),
+                      onHighlightChanged: onPress,
+                      child: Stack(children: [
+                        Positioned.fill(child: FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: (e.value / most).clamp(0.02, 1.0), child: ColoredBox(color: s.tints[i % 4].withValues(alpha: s.dark ? 0.3 : 0.7)))),
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(children: [
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(e.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                Text('${total == 0 ? 0 : e.value * 100 ~/ total}% · tap for details', style: TextStyle(fontSize: 11, color: s.ink)),
+                              ]),
+                            ),
+                            Text(money(e.value), style: const TextStyle(fontWeight: FontWeight.w800)),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  ),
+                )),
+          ),
+        if (ranked.length > 5) TextButton(onPressed: () => setState(() => _all = !_all), child: Text(_all ? 'Show fewer' : 'Show all categories  ›')),
+      ],
     ]);
   }
 }
 
-class CategoryDetailScreen extends StatelessWidget {
+class CategoryDetailScreen extends StatefulWidget {
   const CategoryDetailScreen(this.name, {super.key, this.span});
   final String name;
   final Span? span;
+  @override
+  State<CategoryDetailScreen> createState() => _CategoryDetailScreenState();
+}
+
+class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
+  var _view = 0;
 
   @override
   Widget build(BuildContext context) {
     final s = context.skin, store = context.store;
+    final name = widget.name;
     final today = dateOnly(DateTime.now());
-    final period = span ?? Span.of(Range.month, 0, today, today);
-    final within = period.range == Range.all ? store.txns : store.txns.where((t) => period.contains(t.date)).toList();
-    final current = period.range == Range.month && period.contains(today);
-    final spends = within.where((t) => t.kind == TxnKind.expense && t.category == name).toList();
+    final period = widget.span ?? Span.of(Range.month, 0, today, today);
+    final mine = store.txns.where((t) => t.kind == TxnKind.expense && t.category == name).toList();
+    final spends = period.range == Range.all ? mine : mine.where((t) => period.contains(t.date)).toList();
     final subs = <String, int>{};
     for (final t in spends) {
-      subs[t.sub.isEmpty ? 'No subcategory' : t.sub] = (subs[t.sub.isEmpty ? 'No subcategory' : t.sub] ?? 0) + t.amount;
+      final key = t.sub.isEmpty ? 'No subcategory' : t.sub;
+      subs[key] = (subs[key] ?? 0) + t.amount;
     }
+    final current = period.range == Range.month && period.contains(today);
     final budget = current ? store.budgets.where((b) => b.categories.length == 1 && b.categories.first == name).firstOrNull : null;
-    final ordered = byCategory(within).keys.toList();
-    final next = ordered.length > 1 ? ordered[(ordered.indexOf(name) + 1) % ordered.length] : null;
+
+    final oldest = mine.isEmpty ? today : mine.last.date;
+    final since = (today.year - oldest.year) * 12 + today.month - oldest.month + 1;
+    final yearly = _view == 2 && since > 12;
+    final count = switch (_view) { 0 => 6, 1 => today.month, _ => yearly ? today.year - oldest.year + 1 : since.clamp(1, 12) };
+    final buckets = [
+      for (var i = count - 1; i >= 0; i--)
+        yearly ? Span.of(Range.year, -i, today, today) : Span.of(Range.month, -i, today, today),
+    ];
+    final values = [for (final b in buckets) mine.where((t) => b.contains(t.date)).fold(0, (a, t) => a + t.amount)];
+    final shown = mine.where((t) => !dateOnly(t.date).isBefore(buckets.first.start) && !dateOnly(t.date).isAfter(buckets.last.last)).length;
+    var high = 0;
+    for (var i = 1; i < values.length; i++) {
+      if (values[i] > values[high]) high = i;
+    }
+    String named(Span b) => yearly ? '${b.start.year}' : monthNames[b.start.month - 1];
+    String short(Span b) => yearly ? '${b.start.year}' : monthNames[b.start.month - 1].substring(0, count > 8 ? 1 : 3);
+    final change = values.length < 2 ? '' : ' · ${values.last == values[values.length - 2] ? 'same as' : (values.last < values[values.length - 2] ? 'less than' : 'more than')} ${named(buckets[buckets.length - 2])}';
+
     Widget fact(String label, String value) => Padding(
-          padding: const EdgeInsets.only(bottom: 18),
+          padding: const EdgeInsets.only(bottom: 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, style: TextStyle(fontSize: 12, color: s.mute)),
-            Text(value, style: const TextStyle(fontSize: 18)),
+            Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           ]),
         );
+    Widget line(String label, String value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(children: [
+            Expanded(child: Text(label, style: TextStyle(color: s.mute))),
+            Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ]),
+        );
+
     return Sheet(
       title: name,
-      action: '+ Add spend',
-      onAction: () => addEntry(context),
+      bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Add spend', onTap: () => addEntry(context))),
       children: [
         Text(period.label, style: TextStyle(color: s.mute)),
         const SizedBox(height: 16),
@@ -119,24 +218,23 @@ class CategoryDetailScreen extends StatelessWidget {
             ]),
           ),
           Container(
-            width: 170,
-            height: 170,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: s.a.withValues(alpha: 0.6)),
-            child: Center(
-              child: Container(
-                width: 116,
-                height: 116,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: s.sheet, boxShadow: const [BoxShadow(color: Color(0x2A2A3A66), blurRadius: 24, offset: Offset(0, 10))]),
-                child: Icon(categoryNamed(name, TxnKind.expense).iconFor(''), size: 60),
-              ),
-            ),
+            width: 130,
+            height: 130,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: s.a),
+            child: Icon(categoryNamed(name, TxnKind.expense).iconFor(''), size: 56, color: onTint),
           ),
         ]),
-        TextButton(onPressed: () => push(context, ActivityScreen(category: name)), child: const Text('See all spends')),
         const Heading('Compare months'),
-        Bars(lastMonths(store, (t) => t.category == name)),
-        const SizedBox(height: 20),
-        if (next != null) BigButton('Next: $next', onTap: () => Navigator.pushReplacement(context, MaterialPageRoute<void>(builder: (_) => CategoryDetailScreen(next, span: span)))),
+        Text('${named(buckets.last)}$change', style: TextStyle(fontSize: 12, color: s.mute)),
+        const SizedBox(height: 12),
+        Bars([for (final (i, b) in buckets.indexed) (short(b), values[i])]),
+        const SizedBox(height: 12),
+        Chips(const ['6 months', 'Year', 'All'], selected: {_view}, onPick: (i) => setState(() => _view = i)),
+        const SizedBox(height: 8),
+        TextButton(onPressed: () => push(context, ActivityScreen(category: name)), child: const Text('See all spends  ›')),
+        line(yearly ? 'Average year' : 'Average month', money(values.fold(0, (a, v) => a + v) ~/ values.length ~/ 100 * 100)),
+        line('Highest', values[high] == 0 ? '–' : '${named(buckets[high])} · ${money(values[high])}'),
+        line('Entries', '$shown'),
       ],
     );
   }

@@ -27,6 +27,7 @@ class Store extends ChangeNotifier {
   Set<String> balanceAccounts = {};
   List<String> accountOrder = [];
   List<String> widgetBudgets = [];
+  List<String> searches = [];
   String skin = 'pine';
   bool welcomed = false;
   List<Txn>? _sorted;
@@ -79,6 +80,8 @@ class Store extends ChangeNotifier {
           _recurring[id] = Recurring.fromJson(j);
         case 'setting' when id == 'accounts':
           accountOrder = (j['order'] as List).cast<String>();
+        case 'setting' when id == 'searches':
+          searches = (j['words'] as List).cast<String>();
         case 'setting' when id == 'widget':
           widgetBudgets = (j['budgets'] as List).cast<String>();
         case 'setting' when id == 'theme':
@@ -448,6 +451,11 @@ class Store extends ChangeNotifier {
   Future<void> markWelcomed() {
     welcomed = true;
     return _put('setting', 'welcomed', {});
+  }
+
+  Future<void> saveSearches(List<String> words) {
+    searches = words;
+    return _put('setting', 'searches', {'words': words});
   }
 
   Future<void> saveWidgetBudgets(List<String> ids) {

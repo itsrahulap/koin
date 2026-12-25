@@ -253,8 +253,9 @@ class Amount extends StatelessWidget {
 }
 
 class Sheet extends StatelessWidget {
-  const Sheet({super.key, this.title, this.action, this.onAction, this.onDelete, this.close = false, this.children = const [], this.bottom});
+  const Sheet({super.key, this.title, this.action, this.actionIcon, this.onAction, this.onDelete, this.close = false, this.children = const [], this.bottom});
   final String? title, action;
+  final IconData? actionIcon;
   final VoidCallback? onAction, onDelete;
   final bool close;
   final List<Widget> children;
@@ -274,7 +275,7 @@ class Sheet extends StatelessWidget {
                   if (ModalRoute.of(context)?.canPop ?? false) IconButton(tooltip: close ? 'Close' : 'Back', onPressed: () => Navigator.pop(context), icon: Icon(close ? Icons.close_rounded : Icons.arrow_back_rounded)) else const SizedBox(width: 16),
                   Expanded(child: Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
                   if (onDelete != null) IconButton(tooltip: 'Delete', onPressed: onDelete, icon: Icon(Icons.delete_outline_rounded, color: s.bad)),
-                  if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                  if (actionIcon != null) IconButton(tooltip: action, onPressed: onAction, icon: Icon(actionIcon)),
                 ]),
               ),
             Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [...risen(children), if (shortScreen(context)) ?bottom])),
@@ -447,26 +448,52 @@ class IconField extends StatelessWidget {
       );
 }
 
-class IconScreen extends StatelessWidget {
-  const IconScreen(this.selected, {super.key});
+class IconScreen extends StatefulWidget {
+  const IconScreen(this.selected, {super.key, this.name = ''});
   final int selected;
+  final String name;
+  @override
+  State<IconScreen> createState() => _IconScreenState();
+}
+
+class _IconScreenState extends State<IconScreen> {
+  var _query = '';
+
   @override
   Widget build(BuildContext context) {
     final s = context.skin;
-    return Sheet(title: 'Choose icon', close: true, children: [
-      for (final (name, icons) in iconGroups) ...[
-        Heading(name),
-        Wrap(spacing: 4, runSpacing: 4, children: [
-          for (final data in icons)
+    final words = iconWords.split(' ');
+    final query = _query.trim().toLowerCase();
+    bool matches(int i, String text) => words[i].contains(text);
+    final grouped = {
+      for (final (name, icons) in iconGroups)
+        if (query.isNotEmpty && name.toLowerCase().contains(query)) ...icons,
+    };
+    final all = {for (var i = 0; i < appIcons.length; i++) appIcons[i]: i}.values.toList();
+    final found = [for (final i in all) if (query.isEmpty || matches(i, query) || grouped.contains(appIcons[i])) i];
+    final parts = widget.name.toLowerCase().split(RegExp(r'[^a-z]+')).where((w) => w.length > 2);
+    final related = {
+      for (final (group, icons) in iconGroups)
+        if (parts.any(group.toLowerCase().contains)) ...icons,
+    };
+    final suggested = {for (final i in all) if (parts.any((w) => matches(i, w))) i, for (final i in all) if (related.contains(appIcons[i])) i}.take(12).toList();
+
+    Widget grid(List<int> icons) => Wrap(spacing: 4, runSpacing: 4, children: [
+          for (final i in icons)
             IconButton(
-              tooltip: 'Icon ${appIcons.indexOf(data) + 1}',
-              isSelected: appIcons.indexOf(data) == selected,
-              style: IconButton.styleFrom(backgroundColor: appIcons.indexOf(data) == selected ? s.a : s.soft, foregroundColor: appIcons.indexOf(data) == selected ? onTint : s.ink),
-              onPressed: () => Navigator.pop(context, appIcons.indexOf(data)),
-              icon: Icon(data),
+              tooltip: words[i].replaceAll('_', ' '),
+              isSelected: i == widget.selected,
+              style: IconButton.styleFrom(backgroundColor: i == widget.selected ? s.a : s.soft, foregroundColor: i == widget.selected ? onTint : s.ink),
+              onPressed: () => Navigator.pop(context, i),
+              icon: Icon(appIcons[i]),
             ),
-        ]),
-      ],
+        ]);
+
+    return Sheet(title: 'Choose icon', close: true, children: [
+      TextField(onChanged: (v) => setState(() => _query = v), decoration: const InputDecoration(hintText: 'Search icons', prefixIcon: Icon(Icons.search_rounded))),
+      if (query.isEmpty && suggested.isNotEmpty) ...[Heading('Suggested for ${widget.name.trim()}'), grid(suggested)],
+      Heading(query.isEmpty ? 'All icons' : 'Results'),
+      if (found.isEmpty) Text('No icons match.', style: TextStyle(color: s.mute)) else grid(found),
     ]);
   }
 }
@@ -705,4 +732,143 @@ List<(String, int)> lastMonths(Store store, bool Function(Txn) test) {
         return (monthNames[month.month - 1].substring(0, 3), inMonth(store.txns, month).where((t) => t.kind == TxnKind.expense && test(t)).fold(0, (s, t) => s + t.amount));
       }(),
   ];
+}
+
+class PickRow extends StatelessWidget {
+  const PickRow({super.key, required this.icon, required this.tint, required this.label, required this.value, required this.onTap});
+  final IconData icon;
+  final Color tint;
+  final String label, value;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Tile(
+          color: context.skin.soft,
+          padding: const EdgeInsets.all(12),
+          onTap: onTap,
+          child: Row(children: [
+            IconBox(icon, color: tint),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: TextStyle(fontSize: 12, color: context.skin.mute)),
+                Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+              ]),
+            ),
+            Icon(Icons.chevron_right_rounded, color: context.skin.mute),
+          ]),
+        ),
+      );
+}
+
+Future<String?> askText(BuildContext context, String title, [String initial = '']) {
+  var value = initial;
+  return showDialog<String>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(title),
+      content: TextFormField(initialValue: initial, autofocus: true, textCapitalization: TextCapitalization.sentences, onChanged: (v) => value = v),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(c, value.trim()), child: const Text('Save')),
+      ],
+    ),
+  );
+}
+
+Future<String?> askName(BuildContext context, String title, [String initial = '']) async {
+  final name = await askText(context, title, initial);
+  if (name != null && name.contains('/') && context.mounted) toast(context, 'Enter a name without /');
+  return name == null || name.isEmpty || name.contains('/') ? null : name;
+}
+
+class Spark extends StatelessWidget {
+  const Spark(this.values, {super.key, required this.color, this.height = 36});
+  final List<int> values;
+  final Color color;
+  final double height;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: height,
+        width: double.infinity,
+        child: Grow((t) => CustomPaint(painter: _SparkPainter(values, color, t))),
+      );
+}
+
+class _SparkPainter extends CustomPainter {
+  _SparkPainter(this.values, this.color, this.grow);
+  final List<int> values;
+  final Color color;
+  final double grow;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty) return;
+    final low = values.fold(0, math.min), high = values.fold(0, math.max);
+    final range = high == low ? 1 : high - low;
+    final shown = values.length == 1 ? [values.first, values.first] : values;
+    Offset at(int i) => Offset(size.width * i / (shown.length - 1), size.height - 2 - (size.height - 4) * (shown[i] - low) * grow / range);
+    final line = Path()..moveTo(at(0).dx, at(0).dy);
+    for (var i = 1; i < shown.length; i++) {
+      final a = at(i - 1), b = at(i), mid = (a.dx + b.dx) / 2;
+      line.cubicTo(mid, a.dy, mid, b.dy, b.dx, b.dy);
+    }
+    final area = Path.from(line)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(area, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [color.withValues(alpha: 0.35), color.withValues(alpha: 0)]).createShader(Offset.zero & size));
+    canvas.drawPath(line, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 2.5
+      ..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_SparkPainter old) => true;
+}
+
+class Breakdown extends StatelessWidget {
+  const Breakdown(this.parts, {super.key, this.subs = const {}});
+  final Map<String, int> parts;
+  final Map<String, Map<String, int>> subs;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.skin;
+    final total = parts.values.fold(0, (a, v) => a + v);
+    if (total <= 0) return Text('Nothing spent in this period.', style: TextStyle(color: s.mute));
+    final ordered = parts.entries.toList()..sort((a, b) => b.value - a.value);
+    Color colour(int i) => [s.a, s.c, s.b, s.d][i % 4];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(9),
+        child: Row(spacing: 3, children: [
+          for (final (i, e) in ordered.indexed) Expanded(flex: (e.value * 1000 ~/ total).clamp(10, 1000), child: Container(height: 16, color: colour(i))),
+        ]),
+      ),
+      const SizedBox(height: 8),
+      for (final (i, e) in ordered.indexed) ...[
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(children: [
+            CircleAvatar(radius: 6, backgroundColor: colour(i)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(e.key, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            Text('${e.value * 100 ~/ total}%', style: TextStyle(fontSize: 12, color: s.mute)),
+            const SizedBox(width: 14),
+            Text(money(e.value), style: const TextStyle(fontWeight: FontWeight.w700)),
+          ]),
+        ),
+        for (final x in (subs[e.key] ?? const <String, int>{}).entries.where((x) => x.key.isNotEmpty))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 2, 0, 4),
+            child: Row(children: [
+              Expanded(child: Text(x.key, style: TextStyle(fontSize: 13, color: s.mute))),
+              Text(money(x.value), style: TextStyle(fontSize: 13, color: s.mute)),
+            ]),
+          ),
+      ],
+    ]);
+  }
 }

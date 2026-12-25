@@ -119,19 +119,13 @@ void main() {
       });
     }
 
-    Future<void> swipe() => tester.drag(find.byType(PageView), const Offset(-width, 0));
-    await shoot('01-welcome-1', const WelcomeScreen(), pushed: false);
-    await shoot('02-welcome-2', const WelcomeScreen(), pushed: false, act: swipe);
-    await shoot('03-welcome-3', const WelcomeScreen(), pushed: false, act: () async {
-      await swipe();
-      await settle();
-      await swipe();
-    });
+    await shoot('01-welcome', const WelcomeScreen(), pushed: false);
+    await shoot('02-welcome-start', const WelcomeScreen(), pushed: false, act: () => tester.tap(find.text('Continue')));
     await shoot('04-home', const Shell(), pushed: false);
     await shoot('05-banks-and-cards', const BanksScreen());
     await shoot('06-card-stack', const CardStackScreen());
     await shoot('07-card-page', const CardScreen('c1'));
-    await shoot('08-edit-bank', AccountForm(account: store.account('b1')));
+    await shoot('08-edit-bank', const AccountScreen('b1'));
     await shoot('09-edit-card', AccountForm(account: store.account('c1')));
     await shoot('10-add-spend', const AddScreen(amount: 42000));
     await shoot('11-add-income', const AddScreen(kind: TxnKind.income));
@@ -149,6 +143,9 @@ void main() {
     await shoot('23-bill-edit', BillForm(bill: store.bills.first));
     await shoot('24-settings', const SettingsScreen());
     await shoot('25-theme', const ThemeScreen());
+    await shoot('26-icon-picker', IconScreen(food.iconIndex, name: food.name));
+    await shoot('27-check-balances', const ImportBalances(['b1', 'w1', 'c1']));
+    await shoot('28-accounts-cards', const BanksScreen(), act: () => tester.tap(find.text('Cards')));
     debugDisableShadows = true;
     tester.view.reset();
   });
