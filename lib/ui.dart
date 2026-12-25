@@ -728,7 +728,8 @@ class Bars extends StatelessWidget {
 }
 
 class PickRow extends StatelessWidget {
-  const PickRow({super.key, required this.icon, required this.tint, required this.label, required this.value, required this.onTap});
+  const PickRow({super.key, required this.icon, required this.tint, required this.label, required this.value, required this.onTap, this.slim = false});
+  final bool slim;
   final IconData icon;
   final Color tint;
   final String label, value;
@@ -741,15 +742,14 @@ class PickRow extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           onTap: onTap,
           child: Row(children: [
-            IconBox(icon, color: tint),
-            const SizedBox(width: 12),
+            if (!slim) ...[IconBox(icon, color: tint), const SizedBox(width: 12)],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(label, style: TextStyle(fontSize: 12, color: context.skin.mute)),
                 Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
               ]),
             ),
-            Icon(Icons.chevron_right_rounded, color: context.skin.mute),
+            if (!slim) Icon(Icons.chevron_right_rounded, color: context.skin.mute),
           ]),
         ),
       );

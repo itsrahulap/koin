@@ -83,7 +83,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final period = span?.label ?? 'All time';
     final number = query.replaceAll(RegExp(r'[,₹\s]'), '');
     bool matches(Txn t) =>
-        '${t.category} ${t.sub} ${t.note} ${store.account(t.accountId)?.label} ${store.account(t.toAccountId)?.label ?? ''} ${t.kind.name}'.toLowerCase().contains(query) ||
+        '${t.category} ${t.sub} ${t.note} ${store.account(t.accountId)?.label} ${store.account(t.toAccountId)?.label ?? ''} ${t.kind.name} ${t.kind == TxnKind.expense ? 'spend' : ''}'.toLowerCase().contains(query) ||
         (double.tryParse(number) != null && plain(t.amount).startsWith(number));
     final shown = _scoped(store.txns).where((t) => (span?.contains(t.date) ?? true) && (query.isEmpty || matches(t))).toList();
     return Sheet(title: 'Search', children: [

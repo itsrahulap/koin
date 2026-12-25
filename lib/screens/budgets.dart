@@ -325,7 +325,6 @@ class _BudgetFormState extends State<BudgetForm> {
   late var _picked = {...?widget.budget?.categories};
   late final _accounts = {...?widget.budget?.accounts};
   String? _open;
-
   @override
   void dispose() {
     _limit.dispose();

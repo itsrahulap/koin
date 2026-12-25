@@ -40,16 +40,6 @@ class _AddScreenState extends State<AddScreen> {
   late var _note = _seed?.note ?? '';
   RepeatUnit? _repeat;
   var _saving = false;
-  late final _start = _state();
-
-  String _state() => '$_kind|$_from|$_to|$_category|$_sub|$_date|$_amount|$_note|$_repeat';
-
-  @override
-  void initState() {
-    super.initState();
-    _start;
-  }
-
   Future<void> _save(String from, String? to) async {
     final amount = parseMoney(_amount) ?? 0;
     if (amount <= 0) return toast(context, 'Enter an amount');
@@ -57,29 +47,15 @@ class _AddScreenState extends State<AddScreen> {
     if (_kind != TxnKind.transfer && !context.store.categoriesOf(_kind).any((c) => c.name == _category)) return toast(context, 'Choose a category');
     if (_saving) return;
     _saving = true;
-    final warning = _warning(from, amount);
-    if (warning != null && !(await confirm(context, warning, 'Save') && mounted)) {
-      _saving = false;
-      return;
-    }
+    final repeat = _old == null ? _repeat : null;
     final transfer = _kind == TxnKind.transfer;
     final txn = Txn(
         id: _old?.id, kind: _kind, amount: amount, date: _date, accountId: from, toAccountId: transfer ? to : null,
         category: transfer ? 'Other' : _category ?? 'Other', sub: transfer ? '' : _sub, note: _note,
         salary: _kind == TxnKind.income && _category == 'Salary');
-    final repeat = _old == null ? _repeat : null;
     final ok = await guard(context, () => repeat == null ? context.store.saveTxn(txn) : context.store.addRepeating(txn, repeat));
     _saving = false;
     if (ok && mounted) Navigator.pop(context);
-  }
-
-  String? _warning(String from, int amount) {
-    final old = _old;
-    if (_kind == TxnKind.income || (old != null && old.accountId == from && amount <= old.amount)) return null;
-    final store = context.store;
-    final a = store.account(from)!;
-    final problem = shortfall(a, balanceNow(a, store.txns.where((t) => t.id != old?.id)), amount);
-    return problem == null ? null : '$problem Save anyway?';
   }
 
   Future<void> _delete() async {
@@ -98,10 +74,6 @@ class _AddScreenState extends State<AddScreen> {
         if (bill != null) await store.saveBill(bill);
       }),
     ));
-  }
-
-  Future<void> _close() async {
-    if (await confirm(context, 'Discard your changes?', 'Discard') && mounted) Navigator.pop(context);
   }
 
   Future<void> _pickDate() async {
@@ -131,9 +103,12 @@ class _AddScreenState extends State<AddScreen> {
     final dot = _amount.indexOf('.');
     final whole = grouped(dot < 0 ? _amount : _amount.substring(0, dot));
     final shown = _amount.isEmpty ? '₹0' : '₹$whole${dot < 0 ? '' : _amount.substring(dot)}';
-    final keyHeight = ((MediaQuery.sizeOf(context).height - (transfer ? 510 : 480)) / 4).clamp(56.0, 64.0);
+    final size = MediaQuery.sizeOf(context);
+    final wide = size.width > size.height, compact = !wide && size.height < 720;
+    final keyHeight = wide || compact ? 52.0 : ((size.height - (transfer ? 510 : 480)) / 4).clamp(56.0, 64.0);
 
     Widget accountRow(String label, Account a, ValueChanged<String> onPick, {String? blocked}) => PickRow(
+          slim: compact,
           icon: sourceIcon(a.type),
           tint: s.a,
           label: label,
@@ -170,57 +145,36 @@ class _AddScreenState extends State<AddScreen> {
           ),
         );
 
-    final sheet = Sheet(
-      close: true,
-      title: _old != null ? 'Edit entry' : (expense ? 'New spend' : 'New entry'),
-      onDelete: _old == null ? null : _delete,
-      action: 'Duplicate',
-      actionIcon: _old == null ? null : Icons.copy_rounded,
-      onAction: _old == null ? null : () => Navigator.pushReplacement(context, MaterialPageRoute<void>(builder: (_) => AddScreen(copy: _old))),
-      bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Save', onTap: () => _save(from.id, to?.id))),
-      children: [
-        Segments(const ['Spend', 'Income', 'Transfer'], alignment: Alignment.center, selected: const [TxnKind.expense, TxnKind.income, TxnKind.transfer].indexOf(_kind), onPick: (i) => setState(() {
-          final next = const [TxnKind.expense, TxnKind.income, TxnKind.transfer][i];
-          if (next == _kind) return;
-          _kind = next;
-          _category = null;
-          _sub = '';
-        })),
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Semantics(liveRegion: true, child: SizedBox(height: 56, child: FittedBox(fit: BoxFit.scaleDown, child: Text(shown, style: TextStyle(fontSize: 46, fontWeight: FontWeight.w800, color: _amount.isEmpty ? s.mute : s.ink))))),
-        ),
-        Wrap(alignment: WrapAlignment.center, children: [
-          quiet(Icons.calendar_today_rounded, dayText(_date) == dayText(DateTime.now()) ? 'Today' : dayText(_date), _pickDate),
-          quiet(Icons.notes_rounded, _note.isEmpty ? 'Add note' : _note, _editNote),
-          if (_old == null)
-            quiet(Icons.repeat_rounded, switch (_repeat) { RepeatUnit.week => 'Weekly', RepeatUnit.month => 'Monthly', RepeatUnit.year => 'Yearly', _ => 'No repeat' }, () {
-              const units = [null, RepeatUnit.week, RepeatUnit.month, RepeatUnit.year];
-              setState(() => _repeat = units[(units.indexOf(_repeat) + 1) % units.length]);
-            }),
-        ]),
-        const SizedBox(height: 6),
-        if (transfer) ...[
-          accountRow('From', from, (id) => _from = id),
-          Center(
-            child: IconButton(
-              tooltip: 'Swap accounts',
-              style: IconButton.styleFrom(backgroundColor: s.btn, foregroundColor: s.onBtn),
-              onPressed: to == null ? null : () => setState(() {
-                _from = to.id;
-                _to = from.id;
-              }),
-              icon: const Icon(Icons.swap_vert_rounded),
-            ),
-          ),
-          const SizedBox(height: 6),
-          if (to != null)
-            accountRow('To', to, (id) => _to = id, blocked: from.id)
-          else
-            PickRow(icon: Icons.add_rounded, tint: s.a, label: 'To', value: 'Add another account', onTap: () => push(context, const AccountForm())),
-        ] else ...[
-          accountRow(expense ? 'Paid from' : 'Into', from, (id) => _from = id),
-          PickRow(
+    final segments = Segments(const ['Spend', 'Income', 'Transfer'], alignment: Alignment.center, selected: const [TxnKind.expense, TxnKind.income, TxnKind.transfer].indexOf(_kind), onPick: (i) => setState(() {
+      final next = const [TxnKind.expense, TxnKind.income, TxnKind.transfer][i];
+      if (next == _kind) return;
+      _kind = next;
+      _category = null;
+      _sub = '';
+    }));
+    final shownAmount = Semantics(liveRegion: true, child: SizedBox(height: compact || wide ? 44 : 56, child: FittedBox(fit: BoxFit.scaleDown, child: Text(shown, style: TextStyle(fontSize: 46, fontWeight: FontWeight.w800, color: _amount.isEmpty ? s.mute : s.ink)))));
+    final details = Wrap(alignment: WrapAlignment.center, children: [
+      quiet(Icons.calendar_today_rounded, dayText(_date) == dayText(DateTime.now()) ? 'Today' : dayText(_date), _pickDate),
+      quiet(Icons.notes_rounded, _note.isEmpty ? 'Add note' : _note, _editNote),
+      if (_old == null)
+        quiet(Icons.repeat_rounded, switch (_repeat) { RepeatUnit.week => 'Weekly', RepeatUnit.month => 'Monthly', RepeatUnit.year => 'Yearly', _ => 'No repeat' }, () {
+          const units = [null, RepeatUnit.week, RepeatUnit.month, RepeatUnit.year];
+          setState(() => _repeat = units[(units.indexOf(_repeat) + 1) % units.length]);
+        }),
+    ]);
+    final swap = IconButton(
+      tooltip: 'Swap accounts',
+      style: IconButton.styleFrom(backgroundColor: s.btn, foregroundColor: s.onBtn),
+      onPressed: to == null ? null : () => setState(() {
+        _from = to.id;
+        _to = from.id;
+      }),
+      icon: Icon(compact ? Icons.swap_horiz_rounded : Icons.swap_vert_rounded),
+    );
+    final source = accountRow(transfer ? 'From' : (expense ? 'Paid from' : 'Into'), from, (id) => _from = id);
+    final target = !transfer
+        ? PickRow(
+            slim: compact,
             icon: category?.iconFor(_sub) ?? Icons.category_rounded,
             tint: s.b,
             label: 'Category',
@@ -234,28 +188,61 @@ class _AddScreenState extends State<AddScreen> {
                 });
               }
             },
-          ),
-          if (recent.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Chips(recent, selected: const {}, onPick: (i) => setState(() {
-                _category = recent[i];
-                _sub = '';
-              })),
-            ),
-        ],
-        Column(children: [
-          for (final row in const [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['.', '0', '<']]) Row(children: [for (final v in row) key(v)]),
-        ]),
-      ],
+          )
+        : to != null
+            ? accountRow('To', to, (id) => _to = id, blocked: from.id)
+            : PickRow(slim: compact, icon: Icons.add_rounded, tint: s.a, label: 'To', value: 'Add another account', onTap: () => push(context, const AccountForm()));
+    final pickers = compact
+        ? [
+            Row(children: [
+              Expanded(child: source),
+              if (transfer) Padding(padding: const EdgeInsets.only(bottom: 10), child: swap) else const SizedBox(width: 10),
+              Expanded(child: target),
+            ]),
+          ]
+        : [
+            source,
+            if (transfer) ...[Center(child: swap), const SizedBox(height: 6)],
+            target,
+            if (recent.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Chips(recent, selected: const {}, onPick: (i) => setState(() {
+                  _category = recent[i];
+                  _sub = '';
+                })),
+              ),
+          ];
+    final keypad = Column(children: [
+      for (final row in const [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['.', '0', '<']]) Row(children: [for (final v in row) key(v)]),
+    ]);
+    final save = BigButton('Save', onTap: () => _save(from.id, to?.id));
+    final fields = [
+      segments,
+      Padding(padding: EdgeInsets.only(top: compact || wide ? 0 : 8), child: shownAmount),
+      details,
+      const SizedBox(height: 6),
+      ...pickers,
+    ];
+
+    final sheet = Sheet(
+      close: true,
+      title: _old != null ? 'Edit entry' : (expense ? 'New spend' : 'New entry'),
+      onDelete: _old == null ? null : _delete,
+      action: 'Duplicate',
+      actionIcon: _old == null ? null : Icons.copy_rounded,
+      onAction: _old == null ? null : () => Navigator.pushReplacement(context, MaterialPageRoute<void>(builder: (_) => AddScreen(copy: _old))),
+      bottom: wide ? null : Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: compact ? Column(mainAxisSize: MainAxisSize.min, children: [keypad, const SizedBox(height: 6), save]) : save),
+      children: wide
+          ? [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 16, children: [
+                Expanded(child: Column(children: fields)),
+                Expanded(child: Column(children: [keypad, const SizedBox(height: 6), save])),
+              ]),
+            ]
+          : [...fields, if (!compact) keypad],
     );
-    return PopScope(
-      canPop: _state() == _start,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _close();
-      },
-      child: sheet,
-    );
+    return sheet;
   }
 }
 

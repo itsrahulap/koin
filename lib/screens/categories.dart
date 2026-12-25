@@ -153,7 +153,9 @@ class _CategoryFormState extends State<CategoryForm> {
     }
 
     Future<void> remove() async {
-      if (!await confirm(context, 'Delete ${category!.name}? Its entries move to Other.', 'Delete') || !context.mounted) return;
+      final lost = widget.kind != TxnKind.expense ? const <String>[] : [for (final b in store.budgets) if (b.categories.isNotEmpty && b.categories.every((e) => e.split('/').first == category!.name)) b.name];
+      final also = lost.isEmpty ? '' : ' ${lost.length == 1 ? 'The budget' : 'The budgets'} ${lost.join(', ')} will be deleted too.';
+      if (!await confirm(context, 'Delete ${category!.name}? Its entries move to Other.$also', 'Delete') || !context.mounted) return;
       final navigator = Navigator.of(context);
       if (await guard(context, () => store.deleteCategory(widget.kind, index))) navigator.pop();
     }

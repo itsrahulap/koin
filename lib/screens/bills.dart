@@ -133,7 +133,6 @@ class _BillFormState extends State<BillForm> {
   late var _every = widget.bill?.everyMonths ?? 1;
   late String? _account = widget.bill?.accountId;
   var _paying = false;
-
   @override
   void dispose() {
     _name.dispose();

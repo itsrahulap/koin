@@ -253,7 +253,6 @@ class _AccountFormState extends State<AccountForm> {
   final _name = TextEditingController(), _balance = TextEditingController(), _limit = TextEditingController(), _statement = TextEditingController(), _due = TextEditingController(), _last4 = TextEditingController();
   var _loaded = false;
   var _shown = '';
-
   AccountType get _type => widget.account?.type ?? widget.type;
   bool get _card => _type == AccountType.card;
 
@@ -261,8 +260,9 @@ class _AccountFormState extends State<AccountForm> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final a = widget.account;
-    if (_loaded || a == null) return;
+    if (_loaded) return;
     _loaded = true;
+    if (a == null) return;
     _name.text = a.name;
     _limit.text = plain(a.limit);
     _statement.text = '${a.statementDay}';
@@ -285,9 +285,6 @@ class _AccountFormState extends State<AccountForm> {
     final entered = parseMoney(_balance.text) ?? 0;
     final a = widget.account;
     final limit = _card ? parseMoney(_limit.text) ?? 0 : 0;
-    if (a == null && limit > 0 && entered.abs() > limit) {
-      if (!await confirm(context, 'The amount spent is over the limit. Save anyway?', 'Save') || !mounted) return;
-    }
     var next = Account(
         id: a?.id, name: _name.text.trim(), type: a?.type ?? widget.type,
         opening: a == null ? (_card ? -entered.abs() : entered) : (_balance.text == _shown || _balance.text.trim().isEmpty ? a.opening : a.opening + (_card ? -entered : entered) - balanceNow(a, context.store.txns)),

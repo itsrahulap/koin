@@ -321,7 +321,7 @@ class Store extends ChangeNotifier {
 
   Future<void> deleteCategory(TxnKind kind, int index) => _atomically(() async {
     final name = categoriesOf(kind).removeAt(index).name;
-    await _moveAway(kind, (category, sub) => category == name, ('Other', ''));
+    await _moveAway(kind, (category, sub) => category == name, ('Other', ''), dropEmpty: true);
     await _saveCategories();
   });
 
@@ -333,14 +333,15 @@ class Store extends ChangeNotifier {
     await _saveCategories();
   });
 
-  Future<void> _moveAway(TxnKind kind, bool Function(String category, String sub) gone, (String, String) to) async {
+  Future<void> _moveAway(TxnKind kind, bool Function(String category, String sub) gone, (String, String) to, {bool dropEmpty = false}) async {
     if (kind == TxnKind.expense) {
       for (final b in _budgets.values.toList()) {
         final rest = {
           for (final entry in b.categories)
             if (!gone(entry.split('/').first, entry.contains('/') ? entry.split('/').last : '')) entry
         };
-        if (rest.length < b.categories.length) await saveBudget(b.withCategories(rest.isEmpty ? {to.$1} : rest));
+        if (rest.length == b.categories.length) continue;
+        rest.isEmpty && dropEmpty ? await deleteBudget(b.id) : await saveBudget(b.withCategories(rest.isEmpty ? {to.$1} : rest));
       }
     }
     await _recategorize(kind, (category, sub) => gone(category, sub) ? to : (category, sub), budgets: false);
