@@ -85,6 +85,9 @@ ThemeData themeOf(Skin s) {
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: s.sheet,
+    splashFactory: NoSplash.splashFactory,
+    splashColor: Colors.transparent,
+    highlightColor: Colors.transparent,
     inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: s.soft, border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none)),
   );
 }
@@ -349,12 +352,13 @@ class Item extends StatelessWidget {
     final muted = TextStyle(fontSize: 12, color: s.mute);
     return Padding(
       padding: EdgeInsets.only(bottom: boxed ? 10 : 2),
-      child: Material(
+      child: Press((onPress) => Material(
         color: boxed ? s.soft : Colors.transparent,
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: onTap,
+          onHighlightChanged: onPress,
           child: Padding(
             padding: EdgeInsets.all(boxed ? 12 : 6),
             child: Row(children: [
@@ -375,7 +379,7 @@ class Item extends StatelessWidget {
             ]),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -484,7 +488,26 @@ class BigButton extends StatelessWidget {
       );
 }
 
-class Tile extends StatefulWidget {
+class Press extends StatefulWidget {
+  const Press(this.builder, {super.key});
+  final Widget Function(ValueChanged<bool> onPress) builder;
+  @override
+  State<Press> createState() => _PressState();
+}
+
+class _PressState extends State<Press> {
+  var _down = false;
+
+  @override
+  Widget build(BuildContext context) => AnimatedScale(
+        scale: _down ? 0.97 : 1,
+        duration: motion(context, 110),
+        curve: Curves.easeOut,
+        child: widget.builder((v) => setState(() => _down = v)),
+      );
+}
+
+class Tile extends StatelessWidget {
   const Tile({super.key, required this.color, required this.child, this.onTap, this.width, this.padding = const EdgeInsets.all(14)});
   final Color color;
   final Widget child;
@@ -492,29 +515,18 @@ class Tile extends StatefulWidget {
   final double? width;
   final EdgeInsets padding;
   @override
-  State<Tile> createState() => _TileState();
-}
-
-class _TileState extends State<Tile> {
-  var _down = false;
-
-  @override
   Widget build(BuildContext context) => SizedBox(
-        width: widget.width,
-        child: AnimatedScale(
-          scale: _down ? 0.95 : 1,
-          duration: motion(context, 120),
-          child: Material(
-            color: widget.color,
-            borderRadius: BorderRadius.circular(20),
-            child: InkWell(
+        width: width,
+        child: Press((onPress) => Material(
+              color: color,
               borderRadius: BorderRadius.circular(20),
-              onTap: widget.onTap,
-              onHighlightChanged: (v) => setState(() => _down = v),
-              child: Padding(padding: widget.padding, child: DefaultTextStyle.merge(style: TextStyle(color: widget.color == context.skin.soft ? context.skin.ink : onTint), child: widget.child)),
-            ),
-          ),
-        ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: onTap,
+                onHighlightChanged: onPress,
+                child: Padding(padding: padding, child: DefaultTextStyle.merge(style: TextStyle(color: color == context.skin.soft ? context.skin.ink : onTint), child: child)),
+              ),
+            )),
       );
 }
 

@@ -68,9 +68,12 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final s = context.skin;
-    const tabs = [(Icons.grid_view_rounded, 'Home'), (Icons.format_list_bulleted_rounded, 'Activity'), (Icons.pie_chart_rounded, 'Insights'), (Icons.track_changes_rounded, 'Budgets')];
+    const tabs = [(Icons.grid_view_outlined, 'Home'), (Icons.format_list_bulleted_rounded, 'Activity'), (Icons.pie_chart_outline_rounded, 'Insights'), (Icons.track_changes_rounded, 'Budgets')];
+    final light = s.onHero != Colors.white;
+    final mint = context.store.skin == 'mint';
+    final accent = mint ? s.a : s.b;
     Widget tab(int i) {
-      final color = i == _tab ? s.onHero : s.onHero.withValues(alpha: 0.55);
+      final color = i == _tab ? accent : Colors.white.withValues(alpha: 0.65);
       return Expanded(
         child: Semantics(
           selected: i == _tab,
@@ -80,8 +83,8 @@ class _ShellState extends State<Shell> {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                AnimatedScale(scale: i == _tab ? 1.2 : 1, duration: motion(context, 250), curve: Curves.easeOutBack, child: Icon(tabs[i].$1, color: color, size: 22)),
-                const SizedBox(height: 4),
+                Icon(tabs[i].$1, color: color, size: 24),
+                const SizedBox(height: 5),
                 Text(tabs[i].$2, maxLines: 1, style: TextStyle(fontSize: 11, color: color, fontWeight: i == _tab ? FontWeight.w700 : null)),
               ]),
             ),
@@ -97,25 +100,31 @@ class _ShellState extends State<Shell> {
       },
       child: Scaffold(
         body: switch (_tab) { 0 => const HomeScreen(), 1 => const ActivityScreen(), 2 => const InsightsScreen(), _ => const BudgetsScreen() },
-        bottomNavigationBar: Material(
-          color: s.hero,
-          child: SafeArea(
-            top: false,
-            child: Row(children: [
-              tab(0),
-              tab(1),
-              Padding(
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+            child: Material(
+              color: light ? s.btn : s.hero,
+              borderRadius: BorderRadius.circular(28),
+              child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: IconButton(
-                  tooltip: 'Add spend',
-                  style: IconButton.styleFrom(backgroundColor: s.b, foregroundColor: onTint, fixedSize: const Size.square(52)),
-                  onPressed: () => addEntry(context),
-                  icon: const Icon(Icons.add_rounded),
-                ),
+                child: Row(children: [
+                  tab(0),
+                  tab(1),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                    child: IconButton(
+                      tooltip: 'Add spend',
+                      style: IconButton.styleFrom(backgroundColor: accent, foregroundColor: onTint, fixedSize: const Size.square(56)),
+                      onPressed: () => addEntry(context),
+                      icon: const Icon(Icons.add_rounded, size: 28),
+                    ),
+                  ),
+                  tab(2),
+                  tab(3),
+                ]),
               ),
-              tab(2),
-              tab(3),
-            ]),
+            ),
           ),
         ),
       ),
