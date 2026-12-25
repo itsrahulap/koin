@@ -21,21 +21,25 @@ class _InsightsScreenState extends State<InsightsScreen> {
   Widget build(BuildContext context) {
     final s = context.skin, store = context.store;
     final today = DateTime.now();
-    final span = Span.of(_range, _offset, today, today);
-    final parts = byCategory(spendsIn(store, span.start, span.last));
+    final span = Span.of(_range, _offset, today, store.txns.isEmpty ? today : store.txns.last.date);
+    final parts = byCategory(_range == Range.all ? store.txns : spendsIn(store, span.start, span.last));
     final total = parts.values.fold(0, (a, b) => a + b);
     Color colour(String name, int i) => [s.a, s.b, s.c, s.d, s.mute, s.ink][i % 6];
     final label = switch (_range) {
+      Range.all => 'All time',
       Range.week => '${shortDate(span.start)} – ${shortDate(span.last)}',
       Range.year => '${span.start.year}',
       _ => '${monthNames[span.start.month - 1]} ${span.start.year}',
     };
     return Sheet(title: 'Insights', children: [
-      Segments(const ['Week', 'Month', 'Year'], selected: const [Range.week, Range.month, Range.year].indexOf(_range), onPick: (i) => setState(() {
-        _range = const [Range.week, Range.month, Range.year][i];
+      Segments(const ['Week', 'Month', 'Year', 'All'], selected: const [Range.week, Range.month, Range.year, Range.all].indexOf(_range), onPick: (i) => setState(() {
+        _range = const [Range.week, Range.month, Range.year, Range.all][i];
         _offset = 0;
       })),
-      Row(children: [
+      if (_range == Range.all)
+        Padding(padding: const EdgeInsets.all(12), child: Text(label, textAlign: TextAlign.center))
+      else
+        Row(children: [
         IconButton(tooltip: 'Earlier', onPressed: () => setState(() => _offset--), icon: const Icon(Icons.chevron_left_rounded)),
         Expanded(child: Text(label, textAlign: TextAlign.center)),
         IconButton(tooltip: 'Later', onPressed: _offset < 0 ? () => setState(() => _offset++) : null, icon: const Icon(Icons.chevron_right_rounded)),

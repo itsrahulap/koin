@@ -68,7 +68,12 @@ class _BillFormState extends State<BillForm> {
       if (await guard(context, () => store.saveBill(next)) && context.mounted) Navigator.pop(context);
     }
 
-    return Sheet(title: b == null ? 'New bill' : 'Edit bill', children: [
+    Future<void> remove() async {
+      if (!await confirm(context, 'Delete ${b!.name}?', 'Delete') || !context.mounted) return;
+      if (await guard(context, () => store.deleteBill(b.id)) && context.mounted) Navigator.pop(context);
+    }
+
+    return Sheet(title: b == null ? 'New bill' : 'Edit bill', bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Save', onTap: save)), onDelete: b == null ? null : remove, children: [
       TextField(controller: _name, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Name')),
       const SizedBox(height: 12),
       TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount')),
@@ -85,9 +90,7 @@ class _BillFormState extends State<BillForm> {
       const Heading('Paid from'),
       Chips([for (final a in accounts) a.label], selected: {accounts.indexWhere((a) => a.id == account)}, tint: s.a, onPick: (i) => setState(() => _account = accounts[i].id)),
       const SizedBox(height: 24),
-      BigButton('Save', onTap: save),
-      if (b != null) ...[
-        if (b.paidOn == null)
+      if (b != null && b.paidOn == null)
           TextButton(
             onPressed: () async {
               if (_paying || !await confirm(context, 'Pay ${money(b.amount)} for ${b.name}?', 'Pay') || !context.mounted) return;
@@ -97,14 +100,6 @@ class _BillFormState extends State<BillForm> {
             },
             child: const Text('Pay now'),
           ),
-        TextButton(
-          onPressed: () async {
-            if (!await confirm(context, 'Delete ${b.name}?', 'Delete') || !context.mounted) return;
-            if (await guard(context, () => store.deleteBill(b.id)) && context.mounted) Navigator.pop(context);
-          },
-          child: Text('Delete', style: TextStyle(color: s.bad)),
-        ),
-      ],
     ]);
   }
 }

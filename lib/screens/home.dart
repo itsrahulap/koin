@@ -87,7 +87,7 @@ class HomeScreen extends StatelessWidget {
         Row(children: [
           total('Bank · ${banks.length}', groupTotal(store, false), s.a, Icons.account_balance_rounded, const BanksScreen()),
           const SizedBox(width: 12),
-          total('Credit card · ${cards.length}', groupTotal(store, true), s.d, Icons.credit_card_rounded, const CardStackScreen()),
+          total('Credit card · ${cards.length}', groupTotal(store, true), s.d, Icons.credit_card_rounded, const BanksScreen()),
         ]),
         if (due.isNotEmpty) ...[
           Heading('Bills', more: 'All  ›', onMore: () => push(context, const BillsScreen())),

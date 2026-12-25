@@ -40,8 +40,9 @@ Map<String, int> byCategory(Iterable<Txn> txns, [TxnKind kind = TxnKind.expense]
 }
 
 class CardStatus {
-  const CardStatus(this.outstanding, this.billed, this.unbilled, this.statementDate, this.dueDate);
-  final int outstanding, billed, unbilled;
+  const CardStatus(this.outstanding, this.billed, this.unbilled, this.statementDate, this.dueDate, {this.paidSince = 0, this.confirmed = false});
+  final int outstanding, billed, unbilled, paidSince;
+  final bool confirmed;
   final DateTime statementDate, dueDate;
 }
 
@@ -56,9 +57,11 @@ CardStatus cardStatus(Account card, Iterable<Txn> txns, DateTime today) {
       .where((t) => (t.kind == TxnKind.transfer && t.toAccountId == card.id) || (t.kind == TxnKind.income && t.accountId == card.id))
       .fold(0, (s, t) => s + t.amount);
   final owedAtStatement = -balanceOf(card, txns, upTo: statement) - paidSince;
-  final billed = owedAtStatement > 0 ? owedAtStatement : 0;
+  final confirmed = card.dueFor == statement && card.dueAmount != null;
+  final owed = confirmed ? card.dueAmount! - paidSince : owedAtStatement;
+  final billed = owed > 0 ? owed : 0;
   final marked = card.paidStatement != null && !card.paidStatement!.isBefore(statement);
-  return CardStatus(outstanding, marked ? 0 : billed, outstanding - billed, statement, due);
+  return CardStatus(outstanding, marked ? 0 : billed, outstanding - billed, statement, due, paidSince: paidSince, confirmed: confirmed);
 }
 
 DateTime nextDue(Bill b) => dayInMonth(b.due.year, b.due.month + b.everyMonths, b.anchorDay);

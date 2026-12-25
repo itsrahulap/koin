@@ -109,26 +109,16 @@ class _ActivityScreenState extends State<ActivityScreen> {
         Row(children: [
           if (pushed) IconButton(tooltip: 'Back', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
           const Expanded(child: Text('Activity', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
-          for (final (range, short, long) in const [(Range.day, 'D', 'Day'), (Range.week, 'W', 'Week'), (Range.month, 'M', 'Month'), (Range.year, 'Y', 'Year'), (Range.all, 'All', 'All time')])
-            Semantics(
-              button: true,
-              selected: _range == range,
-              label: long,
-              excludeSemantics: true,
-              onTap: () => _go(range, _at),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => _go(range, _at),
-                child: Container(
-                  width: 36,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: _range == range ? s.b : null, borderRadius: BorderRadius.circular(16)),
-                  child: Text(short, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _range == range ? onTint : s.heroMute)),
-                ),
-              ),
-            ),
         ]),
+        Segments(
+          const ['Day', 'Week', 'Month', 'Year', 'All'],
+          selected: const [Range.day, Range.week, Range.month, Range.year, Range.all].indexOf(_range),
+          onPick: (i) => _go(const [Range.day, Range.week, Range.month, Range.year, Range.all][i], _at),
+          ink: s.onHero,
+          mute: s.heroMute,
+          dot: s.onHero == Colors.white ? s.b : s.ink,
+          alignment: Alignment.center,
+        ),
         const SizedBox(height: 8),
         Row(children: [
           if (_range != Range.all) IconButton(tooltip: 'Earlier', onPressed: () => _step(-1), icon: const Icon(Icons.chevron_left_rounded)),

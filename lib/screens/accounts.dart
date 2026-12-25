@@ -37,7 +37,7 @@ class BanksScreen extends StatelessWidget {
           Tile(
             color: s.b,
             padding: const EdgeInsets.all(20),
-            onTap: () => push(context, CardScreen(first.id)),
+            onTap: () => push(context, const CardStackScreen()),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${first.label} ★', style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 16),
@@ -142,7 +142,7 @@ class _AccountFormState extends State<AccountForm> {
     final next = Account(
         id: a?.id, name: _name.text.trim(), type: a?.type ?? widget.type, opening: current - _moved,
         limit: _card ? parseMoney(_limit.text) ?? 0 : 0, statementDay: _card ? int.parse(_statement.text) : 1, dueDay: _card ? int.parse(_due.text) : 1,
-        last4: _last4.text.trim(), shortName: a?.shortName ?? '', icon: a?.icon, color: a?.color, paidStatement: a?.paidStatement);
+        last4: _last4.text.trim(), shortName: a?.shortName ?? '', icon: a?.icon, color: a?.color, paidStatement: a?.paidStatement, dueAmount: a?.dueAmount, dueFor: a?.dueFor);
     if (await guard(context, () => context.store.saveAccount(next)) && mounted) Navigator.pop(context);
   }
 
@@ -157,8 +157,18 @@ class _AccountFormState extends State<AccountForm> {
     String? amount(String v) => v.isEmpty || parseMoney(v) != null ? null : 'Enter a number';
     const number = TextInputType.numberWithOptions(decimal: true, signed: true);
     final first = a != null && group(store, _card).firstOrNull?.id == a.id;
+    Future<void> remove() async {
+      if (!await confirm(context, 'Delete ${a!.label}?', 'Delete') || !context.mounted) return;
+      var gone = false;
+      await guard(context, () async => gone = await store.deleteAccount(a.id));
+      if (!context.mounted) return;
+      gone ? Navigator.popUntil(context, (r) => r.isFirst) : toast(context, 'It has entries or bills, so it cannot be deleted');
+    }
+
     return Sheet(
       title: '${a == null ? 'New' : 'Edit'} ${_card ? 'card' : 'bank'}',
+      onDelete: a == null ? null : remove,
+      bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Save', onTap: _save)),
       children: [
         Form(
           key: _form,
@@ -176,22 +186,11 @@ class _AccountFormState extends State<AccountForm> {
             field(_last4, 'Last 4 digits (optional)', keyboard: TextInputType.number),
           ]),
         ),
-        BigButton('Save', onTap: _save),
-        if (a != null) ...[
-          const SizedBox(height: 8),
-          if (!first)
-            TextButton(onPressed: () async {
-              final all = [for (final x in store.accounts) x.id];
-              if (await guard(context, () => store.moveAccount(all.indexOf(a.id), 0)) && context.mounted) Navigator.pop(context);
-            }, child: const Text('★ Make default')),
+        if (a != null && !first)
           TextButton(onPressed: () async {
-            if (!await confirm(context, 'Delete ${a.label}?', 'Delete') || !context.mounted) return;
-            var gone = false;
-            await guard(context, () async => gone = await store.deleteAccount(a.id));
-            if (!context.mounted) return;
-            gone ? Navigator.popUntil(context, (r) => r.isFirst) : toast(context, 'It has entries or bills, so it cannot be deleted');
-          }, child: Text('Delete', style: TextStyle(color: context.skin.bad))),
-        ],
+            final all = [for (final x in store.accounts) x.id];
+            if (await guard(context, () => store.moveAccount(all.indexOf(a.id), 0)) && context.mounted) Navigator.pop(context);
+          }, child: const Text('★ Make default')),
       ],
     );
   }

@@ -1,10 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koin/ledger.dart';
 import 'package:koin/models.dart';
 import 'package:koin/period.dart';
 import 'package:koin/store.dart';
 import 'package:koin/ui.dart';
 
 void main() {
+  test('a confirmed or edited due amount replaces the calculated one', () {
+    final card = Account(id: 'c', name: 'c', type: AccountType.card, statementDay: 15, dueDay: 5, opening: -1000);
+    final today = DateTime(2026, 12, 24);
+    final first = cardStatus(card, const [], today);
+    expect((first.billed, first.confirmed), (1000, false));
+    final edited = card.billed(700, first.statementDate);
+    final pay = Txn(kind: TxnKind.transfer, amount: 200, date: DateTime(2026, 12, 20), accountId: 'b', toAccountId: 'c');
+    expect((cardStatus(edited, const [], today).billed, cardStatus(edited, [pay], today).billed), (700, 500));
+    expect(cardStatus(edited, const [], DateTime(2027, 1, 20)).confirmed, false);
+    expect(Account.fromJson(edited.toJson()).dueAmount, 700);
+  });
   test('budget picks whole categories or single subcategories', () {
     const c = Category('Food', 0, 0, ['a', 'b']);
     expect(toggleCategory({}, c), {'Food'});

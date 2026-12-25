@@ -99,7 +99,7 @@ class _ShellState extends State<Shell> {
         if (!didPop) setState(() => _tab = 0);
       },
       child: Scaffold(
-        body: switch (_tab) { 0 => const HomeScreen(), 1 => const ActivityScreen(), 2 => const InsightsScreen(), _ => const BudgetsScreen() },
+        body: KeyedSubtree(key: ValueKey(_tab), child: switch (_tab) { 0 => const HomeScreen(), 1 => const ActivityScreen(), 2 => const InsightsScreen(), _ => const BudgetsScreen() }),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),

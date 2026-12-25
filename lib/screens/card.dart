@@ -16,6 +16,60 @@ void payCard(BuildContext context, Account card, CardStatus status) {
   addEntry(context, kind: TxnKind.transfer, from: banks.first.id, to: card.id, amount: owed > 0 ? owed : null);
 }
 
+Future<void> editDue(BuildContext context, Account card, CardStatus status) async {
+  var value = status.billed > 0 ? plain(status.billed) : '';
+  final entered = await showDialog<String>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text('Amount due for ${card.label}'),
+      content: TextFormField(initialValue: value, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (v) => value = v, decoration: const InputDecoration(prefixText: '₹ ')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(c, value), child: const Text('Save')),
+      ],
+    ),
+  );
+  if (entered == null || !context.mounted) return;
+  final amount = parseMoney(entered);
+  if (amount == null || amount < 0) return toast(context, 'Enter a valid amount');
+  await guard(context, () => context.store.saveAccount(card.billed(amount + status.paidSince, status.statementDate)));
+}
+
+class DueCheck extends StatelessWidget {
+  const DueCheck(this.card, this.status, {super.key});
+  final Account card;
+  final CardStatus status;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.skin;
+    final due = status.billed > 0;
+    final ask = due && !status.confirmed;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(20)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(due ? 'Due ${shortDate(status.dueDate)}' : 'Nothing due', style: TextStyle(color: s.mute))),
+          Text(money(status.billed), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 10),
+        if (ask) ...[
+          const Text('Is this the right amount?', style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Row(spacing: 10, children: [
+            Expanded(child: FilledButton(onPressed: () => guard(context, () => context.store.saveAccount(card.billed(status.billed + status.paidSince, status.statementDate))), child: const Text('Yes, it is'))),
+            Expanded(child: OutlinedButton(onPressed: () => editDue(context, card, status), child: const Text('Edit'))),
+          ]),
+        ] else
+          Row(children: [
+            if (due) ...[Icon(Icons.check_circle_rounded, size: 18, color: s.good), const SizedBox(width: 6), const Expanded(child: Text('Confirmed'))] else const Spacer(),
+            TextButton(onPressed: () => editDue(context, card, status), child: Text(due ? 'Edit' : 'Set amount')),
+          ]),
+      ]),
+    );
+  }
+}
+
 class CardStackScreen extends StatefulWidget {
   const CardStackScreen({super.key});
   @override
@@ -104,6 +158,8 @@ class _CardStackScreenState extends State<CardStackScreen> {
         ),
       ],
       children: [
+        DueCheck(card, status),
+        const SizedBox(height: 22),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           action(Icons.check_rounded, 'Mark paid', status.billed > 0 ? () => markPaid(context, card, status) : null),
           action(Icons.account_balance_wallet_rounded, 'Pay now', () => payCard(context, card, status), main: true),
@@ -184,9 +240,10 @@ class CardScreen extends StatelessWidget {
         ),
       ),
       children: [
+        DueCheck(card, status),
+        const SizedBox(height: 18),
         Row(children: [
           stat(Icons.credit_card_rounded, money(status.outstanding), 'Spent'),
-          stat(Icons.receipt_rounded, money(status.billed), 'Billed'),
           stat(Icons.calendar_today_rounded, status.billed > 0 ? '$left' : '–', 'Days left'),
         ]),
         const Heading('Since the last bill'),
@@ -194,11 +251,11 @@ class CardScreen extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-              for (final (i, e) in parts.entries.indexed)
+              for (final e in parts.entries)
                 Tile(
                   color: tintOf(s, e.key),
                   width: 108,
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: i == 0 ? 34 : 18),
+                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 18),
                   child: Center(
                     child: Column(children: [
                       Icon(categoryNamed(e.key, TxnKind.expense).iconFor(''), color: onTint),

@@ -292,9 +292,13 @@ class _BudgetScreenState extends State<BudgetScreen> {
             Icon(Icons.chevron_right_rounded, color: s.mute),
           ]),
         ),
-        const Heading('Entries'),
-        if (counted.isEmpty) Text('No entries.', style: TextStyle(color: s.mute)),
-        for (final t in counted.take(200)) txnItem(context, t, boxed: true, onTap: () => addEntry(context, existing: t)),
+        Heading('Transactions', more: counted.isEmpty ? null : '${counted.length}'),
+        if (counted.isEmpty) Text('No transactions in this period.', style: TextStyle(color: s.mute)),
+        for (final (i, t) in counted.take(200).indexed) ...[
+          if (i == 0 || dateOnly(t.date) != dateOnly(counted[i - 1].date))
+            Padding(padding: const EdgeInsets.only(top: 8, bottom: 8), child: Text(dateOnly(t.date) == today ? 'Today' : dayText(t.date), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: s.mute))),
+          txnItem(context, t, boxed: true, onTap: () => addEntry(context, existing: t)),
+        ],
       ],
     );
   }
@@ -452,13 +456,20 @@ class _BudgetFormState extends State<BudgetForm> {
 
     return Sheet(
       title: b == null ? 'New budget' : 'Edit budget',
-      action: 'Save',
-      onAction: save,
       bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Save', onTap: save)),
+      onDelete: b == null
+          ? null
+          : () async {
+              if (!await confirm(context, 'Delete ${b.name}?', 'Delete') || !context.mounted) return;
+              final navigator = Navigator.of(context);
+              if (await guard(context, () => store.deleteBudget(b.id))) navigator.popUntil((r) => r.isFirst);
+            },
       children: [
         TextField(controller: _name, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Name')),
         const SizedBox(height: 12),
         TextField(controller: _limit, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount')),
+        const SizedBox(height: 12),
+        IconField(_icon, onPick: (i) => setState(() => _icon = i)),
         const Heading('Repeats'),
         Segments(const ['Day', 'Week', 'Month', 'Year', 'Once'], selected: periods.indexOf(_period), onPick: (i) => setState(() => _period = periods[i])),
         if (_period != Period.once) ...[
@@ -487,17 +498,6 @@ class _BudgetFormState extends State<BudgetForm> {
             for (final sub in c.subs)
               check(_picked.contains(c.name) || _picked.contains('${c.name}/$sub'), sub, () => setState(() => _picked = toggleCategory(_picked, c, sub)), indent: 32),
         ],
-        const Heading('Icon'),
-        IconGrid(_icon, onPick: (i) => setState(() => _icon = i)),
-        if (b != null)
-          TextButton(
-            onPressed: () async {
-              if (!await confirm(context, 'Delete ${b.name}?', 'Delete') || !context.mounted) return;
-              final navigator = Navigator.of(context);
-              if (await guard(context, () => store.deleteBudget(b.id))) navigator.popUntil((r) => r.isFirst);
-            },
-            child: Text('Delete budget', style: TextStyle(color: s.bad)),
-          ),
       ],
     );
   }

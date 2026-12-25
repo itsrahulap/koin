@@ -11,22 +11,25 @@ String _day(DateTime d) => d.toIso8601String();
 DateTime _date(Object? s) => DateTime.parse(s as String);
 
 class Account {
-  Account({String? id, required this.name, required this.type, this.opening = 0, this.limit = 0, this.statementDay = 1, this.dueDay = 1, this.last4 = '', this.shortName = '', this.icon, this.color, this.paidStatement}) : id = id ?? newId();
+  Account({String? id, required this.name, required this.type, this.opening = 0, this.limit = 0, this.statementDay = 1, this.dueDay = 1, this.last4 = '', this.shortName = '', this.icon, this.color, this.paidStatement, this.dueAmount, this.dueFor}) : id = id ?? newId();
   final String id, name, last4, shortName;
   final AccountType type;
   final int opening, limit, statementDay, dueDay;
   final int? icon, color;
   final DateTime? paidStatement;
+  final int? dueAmount;
+  final DateTime? dueFor;
 
   Account paid(DateTime? statement) => Account.fromJson({...toJson(), 'paidStatement': statement?.toIso8601String()});
+  Account billed(int amount, DateTime statement) => Account.fromJson({...toJson(), 'dueAmount': amount, 'dueFor': statement.toIso8601String(), 'paidStatement': null});
 
   String get label => shortName.isEmpty ? name : shortName;
   String get numbered => type == AccountType.card && last4.isNotEmpty ? '$label •• $last4' : label;
 
-  Map<String, Object?> toJson() => {'id': id, 'name': name, 'short': shortName, 'type': type.name, 'opening': opening, 'limit': limit, 'statementDay': statementDay, 'dueDay': dueDay, 'last4': last4, 'icon': icon, 'color': color, 'paidStatement': paidStatement?.toIso8601String()};
+  Map<String, Object?> toJson() => {'id': id, 'name': name, 'short': shortName, 'type': type.name, 'opening': opening, 'limit': limit, 'statementDay': statementDay, 'dueDay': dueDay, 'last4': last4, 'icon': icon, 'color': color, 'paidStatement': paidStatement?.toIso8601String(), 'dueAmount': dueAmount, 'dueFor': dueFor?.toIso8601String()};
   factory Account.fromJson(Map<String, Object?> j) => Account(
       id: j['id'] as String, name: j['name'] as String, type: AccountType.values.byName(j['type'] as String),
-      opening: j['opening'] as int, limit: j['limit'] as int, statementDay: j['statementDay'] as int, dueDay: j['dueDay'] as int, last4: j['last4'] as String, shortName: j['short'] as String? ?? '', icon: j['icon'] as int?, color: j['color'] as int?, paidStatement: j['paidStatement'] == null ? null : _date(j['paidStatement']));
+      opening: j['opening'] as int, limit: j['limit'] as int, statementDay: j['statementDay'] as int, dueDay: j['dueDay'] as int, last4: j['last4'] as String, shortName: j['short'] as String? ?? '', icon: j['icon'] as int?, color: j['color'] as int?, paidStatement: j['paidStatement'] == null ? null : _date(j['paidStatement']), dueAmount: j['dueAmount'] as int?, dueFor: j['dueFor'] == null ? null : _date(j['dueFor']));
 }
 
 class Txn {

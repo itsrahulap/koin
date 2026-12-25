@@ -188,7 +188,7 @@ class _RiseState extends State<Rise> with SingleTickerProviderStateMixin, Automa
   var _started = false;
 
   @override
-  bool get wantKeepAlive => widget.index < 8;
+  bool get wantKeepAlive => true;
 
   @override
   void didChangeDependencies() {
@@ -216,7 +216,7 @@ class _RiseState extends State<Rise> with SingleTickerProviderStateMixin, Automa
   }
 }
 
-List<Widget> risen(List<Widget> children) => [for (final (i, child) in children.indexed) i < 8 ? Rise(i, child) : child];
+List<Widget> risen(List<Widget> children) => [for (final (i, child) in children.indexed) Rise(i < 12 ? math.min(i, 8) : 0, child)];
 
 class Amount extends StatelessWidget {
   const Amount(this.value, {super.key, this.style});
@@ -232,10 +232,9 @@ class Amount extends StatelessWidget {
 }
 
 class Sheet extends StatelessWidget {
-  const Sheet({super.key, this.title, this.action, this.onAction, this.actionColor, this.close = false, this.children = const [], this.bottom});
+  const Sheet({super.key, this.title, this.action, this.onAction, this.onDelete, this.close = false, this.children = const [], this.bottom});
   final String? title, action;
-  final VoidCallback? onAction;
-  final Color? actionColor;
+  final VoidCallback? onAction, onDelete;
   final bool close;
   final List<Widget> children;
   final Widget? bottom;
@@ -252,12 +251,13 @@ class Sheet extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
                 child: Row(children: [
                   if (Navigator.canPop(context)) IconButton(tooltip: close ? 'Close' : 'Back', onPressed: () => Navigator.pop(context), icon: Icon(close ? Icons.close_rounded : Icons.arrow_back_rounded)) else const SizedBox(width: 16),
-                  Expanded(child: Text(title!, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
-                  if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: TextStyle(color: actionColor))),
+                  Expanded(child: Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
+                  if (onDelete != null) IconButton(tooltip: 'Delete', onPressed: onDelete, icon: Icon(Icons.delete_outline_rounded, color: s.bad)),
+                  if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
                 ]),
               ),
             Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: risen(children))),
-            ?bottom,
+            if (bottom != null) Rise(3, bottom!),
           ]),
         ),
       ),
@@ -301,7 +301,7 @@ class HeroPage extends StatelessWidget {
               Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: risen(children))),
             ]),
           ),
-          ?bottom,
+          if (bottom != null) Rise(3, bottom!),
         ]),
       ),
     );
@@ -401,27 +401,45 @@ class Meter extends StatelessWidget {
       ));
 }
 
-class IconGrid extends StatelessWidget {
-  const IconGrid(this.selected, {super.key, required this.onPick});
+class IconField extends StatelessWidget {
+  const IconField(this.selected, {super.key, required this.onPick});
   final int selected;
   final ValueChanged<int> onPick;
   @override
+  Widget build(BuildContext context) => Item(
+        boxed: true,
+        icon: appIcons[selected],
+        tint: context.skin.a,
+        title: 'Icon',
+        value: 'Change  ›',
+        onTap: () async {
+          final picked = await Navigator.push<int>(context, MaterialPageRoute(builder: (_) => IconScreen(selected)));
+          if (picked != null) onPick(picked);
+        },
+      );
+}
+
+class IconScreen extends StatelessWidget {
+  const IconScreen(this.selected, {super.key});
+  final int selected;
+  @override
   Widget build(BuildContext context) {
     final s = context.skin;
-    return SizedBox(
-      height: 150,
-      child: GridView.extent(maxCrossAxisExtent: 48, children: [
-        for (final (_, icons) in iconGroups)
+    return Sheet(title: 'Choose icon', close: true, children: [
+      for (final (name, icons) in iconGroups) ...[
+        Heading(name),
+        Wrap(spacing: 4, runSpacing: 4, children: [
           for (final data in icons)
             IconButton(
               tooltip: 'Icon ${appIcons.indexOf(data) + 1}',
               isSelected: appIcons.indexOf(data) == selected,
-              style: IconButton.styleFrom(backgroundColor: appIcons.indexOf(data) == selected ? s.a : null, foregroundColor: appIcons.indexOf(data) == selected ? onTint : s.ink),
-              onPressed: () => onPick(appIcons.indexOf(data)),
+              style: IconButton.styleFrom(backgroundColor: appIcons.indexOf(data) == selected ? s.a : s.soft, foregroundColor: appIcons.indexOf(data) == selected ? onTint : s.ink),
+              onPressed: () => Navigator.pop(context, appIcons.indexOf(data)),
               icon: Icon(data),
             ),
-      ]),
-    );
+        ]),
+      ],
+    ]);
   }
 }
 
@@ -478,46 +496,51 @@ class Chips extends StatelessWidget {
 }
 
 class Segments extends StatelessWidget {
-  const Segments(this.labels, {super.key, required this.selected, required this.onPick});
+  const Segments(this.labels, {super.key, required this.selected, required this.onPick, this.ink, this.mute, this.dot, this.alignment = Alignment.centerLeft});
+  final Color? ink, mute, dot;
+  final Alignment alignment;
   final List<String> labels;
   final int selected;
   final ValueChanged<int> onPick;
   @override
   Widget build(BuildContext context) {
     final s = context.skin;
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: s.soft, borderRadius: BorderRadius.circular(24)),
-      child: Stack(children: [
-        Positioned.fill(
-          child: AnimatedAlign(
-            duration: motion(context, 260),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment(labels.length < 2 ? 0 : selected * 2 / (labels.length - 1) - 1, 0),
-            child: FractionallySizedBox(widthFactor: 1 / labels.length, heightFactor: 1, child: DecoratedBox(decoration: ShapeDecoration(color: s.btn, shape: const StadiumBorder()))),
-          ),
-        ),
-        Row(children: [
-          for (final (i, label) in labels.indexed)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: i == selected,
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: () => onPick(i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: AnimatedDefaultTextStyle(
-                      duration: motion(context, 260),
-                      style: DefaultTextStyle.of(context).style.copyWith(fontSize: 13, color: i == selected ? s.onBtn : s.mute, fontWeight: i == selected ? FontWeight.w600 : FontWeight.w400),
-                      child: Text(label, textAlign: TextAlign.center),
+    final few = labels.length < 4;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: alignment,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        for (final (i, label) in labels.indexed)
+          Semantics(
+            button: true,
+            selected: i == selected,
+            child: InkWell(
+              onTap: () => onPick(i),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(i == 0 ? 0 : 9, 8, 9, 4),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  SizedBox(
+                    height: 36,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      widthFactor: 1,
+                      child: AnimatedDefaultTextStyle(
+                        duration: motion(context, 220),
+                        curve: Curves.easeOutCubic,
+                        style: DefaultTextStyle.of(context).style.copyWith(
+                            fontSize: i == selected ? (few ? 28 : 23) : (few ? 18 : 15),
+                            fontWeight: i == selected ? FontWeight.w800 : FontWeight.w600,
+                            color: i == selected ? ink ?? s.ink : mute ?? s.mute),
+                        child: Text(label),
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 4),
+                  AnimatedContainer(duration: motion(context, 220), width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: i == selected ? dot ?? s.good : Colors.transparent)),
+                ]),
               ),
             ),
-        ]),
+          ),
       ]),
     );
   }

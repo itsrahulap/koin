@@ -447,9 +447,9 @@ class Store extends ChangeNotifier {
         if (old == null) {
           await saveAccount(a);
         } else if (same == null && !_accountUsed(id)) {
-          await saveAccount(Account(id: id, name: a.name, type: a.type, opening: a.opening, limit: old.limit, statementDay: old.statementDay, dueDay: old.dueDay, last4: a.last4, shortName: old.shortName, icon: a.icon, color: a.color, paidStatement: old.paidStatement));
+          await saveAccount(Account(id: id, name: a.name, type: a.type, opening: a.opening, limit: old.limit, statementDay: old.statementDay, dueDay: old.dueDay, last4: a.last4, shortName: old.shortName, icon: a.icon, color: a.color, paidStatement: old.paidStatement, dueAmount: old.dueAmount, dueFor: old.dueFor));
         } else if (same == null && old.opening == 0) {
-          await saveAccount(Account(id: id, name: old.name, type: old.type, opening: a.opening, limit: old.limit, statementDay: old.statementDay, dueDay: old.dueDay, last4: old.last4, shortName: old.shortName, icon: old.icon, color: old.color, paidStatement: old.paidStatement));
+          await saveAccount(Account(id: id, name: old.name, type: old.type, opening: a.opening, limit: old.limit, statementDay: old.statementDay, dueDay: old.dueDay, last4: old.last4, shortName: old.shortName, icon: old.icon, color: old.color, paidStatement: old.paidStatement, dueAmount: old.dueAmount, dueFor: old.dueFor));
         }
       }
       String key(Txn t, String from) => '${t.kind.name}|${t.amount}|${t.date.millisecondsSinceEpoch ~/ 1000}|$from';

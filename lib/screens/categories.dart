@@ -80,7 +80,7 @@ class _CategoryFormState extends State<CategoryForm> {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.skin, store = context.store;
+    final store = context.store;
     final list = store.categoriesOf(widget.kind);
     final index = list.indexWhere((c) => c.name == _saved);
     final category = index < 0 ? null : list[index];
@@ -96,12 +96,16 @@ class _CategoryFormState extends State<CategoryForm> {
       if (category == null && context.mounted) toast(context, 'Saved. You can add subcategories now.');
     }
 
-    return Sheet(title: category == null ? 'New category' : category.name, children: [
+    Future<void> remove() async {
+      if (!await confirm(context, 'Delete ${category!.name}? Its entries move to Other.', 'Delete') || !context.mounted) return;
+      final navigator = Navigator.of(context);
+      if (await guard(context, () => store.deleteCategory(widget.kind, index))) navigator.pop();
+    }
+
+    return Sheet(title: category == null ? 'New category' : category.name, bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Save', onTap: save)), onDelete: category == null || locked ? null : remove, children: [
       TextField(controller: _name, enabled: !locked, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Name')),
-      const Heading('Icon'),
-      IconGrid(icon, onPick: (i) => setState(() => _icon = i)),
       const SizedBox(height: 12),
-      BigButton('Save', onTap: save),
+      IconField(icon, onPick: (i) => setState(() => _icon = i)),
       if (category != null) ...[
         const Heading('Subcategories'),
         for (final sub in category.subs)
@@ -131,15 +135,6 @@ class _CategoryFormState extends State<CategoryForm> {
             await guard(context, () => store.saveCategory(widget.kind, index, category.copyWith(subs: [...category.subs, sub])));
           },
         ),
-        if (!locked)
-          TextButton(
-            onPressed: () async {
-              if (!await confirm(context, 'Delete ${category.name}? Its entries move to Other.', 'Delete') || !context.mounted) return;
-              final navigator = Navigator.of(context);
-              if (await guard(context, () => store.deleteCategory(widget.kind, index))) navigator.pop();
-            },
-            child: Text('Delete category', style: TextStyle(color: s.bad)),
-          ),
       ],
     ]);
   }

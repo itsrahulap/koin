@@ -94,9 +94,7 @@ class _AddScreenState extends State<AddScreen> {
     return Sheet(
       close: true,
       title: _old == null ? 'New entry' : 'Edit entry',
-      action: _old == null ? 'Save' : 'Delete',
-      actionColor: _old == null ? null : s.bad,
-      onAction: _old == null ? () => _save(from, to) : _delete,
+      onDelete: _old == null ? null : _delete,
       bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Save', onTap: () => _save(from, to))),
       children: [
         Segments(const ['Spend', 'Income', 'Transfer'], selected: const [TxnKind.expense, TxnKind.income, TxnKind.transfer].indexOf(_kind), onPick: (i) => setState(() {
