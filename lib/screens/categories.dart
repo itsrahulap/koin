@@ -99,20 +99,7 @@ class _CategoryFormState extends State<CategoryForm> {
     return Sheet(title: category == null ? 'New category' : category.name, children: [
       TextField(controller: _name, enabled: !locked, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Name')),
       const Heading('Icon'),
-      SizedBox(
-        height: 160,
-        child: GridView.extent(maxCrossAxisExtent: 48, children: [
-          for (final (_, icons) in iconGroups)
-            for (final data in icons)
-              IconButton(
-                tooltip: 'Icon ${appIcons.indexOf(data) + 1}',
-                isSelected: appIcons.indexOf(data) == icon,
-                style: IconButton.styleFrom(backgroundColor: appIcons.indexOf(data) == icon ? s.a : null, foregroundColor: appIcons.indexOf(data) == icon ? onTint : s.ink),
-                onPressed: () => setState(() => _icon = appIcons.indexOf(data)),
-                icon: Icon(data),
-              ),
-        ]),
-      ),
+      IconGrid(icon, onPick: (i) => setState(() => _icon = i)),
       const SizedBox(height: 12),
       BigButton('Save', onTap: save),
       if (category != null) ...[

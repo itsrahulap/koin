@@ -4,6 +4,14 @@ import 'package:koin/store.dart';
 import 'package:koin/ui.dart';
 
 void main() {
+  test('budget picks whole categories or single subcategories', () {
+    const c = Category('Food', 0, 0, ['a', 'b']);
+    expect(toggleCategory({}, c), {'Food'});
+    expect(toggleCategory({'Food'}, c), <String>{});
+    expect(toggleCategory({'Food'}, c, 'a'), {'Food/b'});
+    expect(toggleCategory({'Food/b'}, c, 'a'), {'Food'});
+    expect(toggleCategory({'Food/a'}, c), {'Food'});
+  });
   test('bank and card totals, card spend is negative, last source is remembered', () async {
     final store = Store();
     await store.saveAccount(Account(id: 'b', name: 'b', type: AccountType.bank, opening: 1000));

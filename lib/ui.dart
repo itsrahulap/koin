@@ -398,6 +398,51 @@ class Meter extends StatelessWidget {
       ));
 }
 
+class IconGrid extends StatelessWidget {
+  const IconGrid(this.selected, {super.key, required this.onPick});
+  final int selected;
+  final ValueChanged<int> onPick;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.skin;
+    return SizedBox(
+      height: 150,
+      child: GridView.extent(maxCrossAxisExtent: 48, children: [
+        for (final (_, icons) in iconGroups)
+          for (final data in icons)
+            IconButton(
+              tooltip: 'Icon ${appIcons.indexOf(data) + 1}',
+              isSelected: appIcons.indexOf(data) == selected,
+              style: IconButton.styleFrom(backgroundColor: appIcons.indexOf(data) == selected ? s.a : null, foregroundColor: appIcons.indexOf(data) == selected ? onTint : s.ink),
+              onPressed: () => onPick(appIcons.indexOf(data)),
+              icon: Icon(data),
+            ),
+      ]),
+    );
+  }
+}
+
+Set<String> toggleCategory(Set<String> picked, Category c, [String? sub]) {
+  final next = {...picked};
+  if (sub == null) {
+    final had = next.contains(c.name);
+    next.removeWhere((e) => e == c.name || e.startsWith('${c.name}/'));
+    if (!had) next.add(c.name);
+    return next;
+  }
+  if (next.remove(c.name)) {
+    next.addAll([for (final other in c.subs) if (other != sub) '${c.name}/$other']);
+    return next;
+  }
+  final key = '${c.name}/$sub';
+  if (!next.remove(key)) next.add(key);
+  if (c.subs.isNotEmpty && c.subs.every((x) => next.contains('${c.name}/$x'))) {
+    next.removeWhere((e) => e.startsWith('${c.name}/'));
+    next.add(c.name);
+  }
+  return next;
+}
+
 class Chips extends StatelessWidget {
   const Chips(this.labels, {super.key, required this.selected, required this.onPick, this.tint});
   final List<String> labels;
