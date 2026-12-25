@@ -277,27 +277,6 @@ const iconGroups = [
   ]),
 ];
 
-const pickerColors = [
-  Color(0xFFDC3737), Color(0xFFEF4444), Color(0xFFF65656),
-  Color(0xFFE32750), Color(0xFFF43F5E), Color(0xFFFA566C),
-  Color(0xFFDB2F7F), Color(0xFFEC4899), Color(0xFFF05AA8),
-  Color(0xFFC42AD8), Color(0xFFD946EF), Color(0xFFE66AF6),
-  Color(0xFF983AEA), Color(0xFFA855F7), Color(0xFFB975F9),
-  Color(0xFF8243EA), Color(0xFF8B5CF6), Color(0xFFA07EF8),
-  Color(0xFF5B52E6), Color(0xFF6366F1), Color(0xFF7583F7),
-  Color(0xFF336EEB), Color(0xFF3B82F6), Color(0xFF61A4F9),
-  Color(0xFF028AD1), Color(0xFF0EA5E9), Color(0xFF31B9F6),
-  Color(0xFF0897B9), Color(0xFF06B6D4), Color(0xFF1DD1EC),
-  Color(0xFF0D9C90), Color(0xFF14B8A6), Color(0xFF2CCFBD),
-  Color(0xFF059A6C), Color(0xFF10B981), Color(0xFF31D196),
-  Color(0xFF15A84C), Color(0xFF22C55E), Color(0xFF45DE7F),
-  Color(0xFF68A90D), Color(0xFF84CC16), Color(0xFF99E322),
-  Color(0xFFD87706), Color(0xFFF59E0B), Color(0xFFF9BE1F),
-  Color(0xFFEF590C), Color(0xFFF97316), Color(0xFFFA8F37),
-  Color(0xFF5E5E69), Color(0xFF71717A), Color(0xFF9B9BA5),
-  Color(0xFF516178), Color(0xFF66768E), Color(0xFF8E9DB4),
-];
-
 
 enum Period { day, week, month, year, once }
 
@@ -352,9 +331,7 @@ class Category {
   IconData get icon => appIcons[iconIndex];
   Color get color => appColors[colorIndex];
   int subIcon(String sub) => styles[sub]?[0] ?? iconIndex;
-  int subColor(String sub) => styles[sub]?[1] ?? colorIndex;
   IconData iconFor(String sub) => appIcons[subIcon(sub)];
-  Color colorFor(String sub) => appColors[subColor(sub)];
 
   Category copyWith({String? name, int? iconIndex, int? colorIndex, List<String>? subs, Map<String, List<int>>? styles}) =>
       Category(name ?? this.name, iconIndex ?? this.iconIndex, colorIndex ?? this.colorIndex, subs ?? this.subs, styles ?? this.styles);

@@ -70,7 +70,6 @@ class PeriodState {
   var offset = 0;
   Span? custom;
   Span span(List<Txn> txns) => custom ?? Span.of(range, offset, DateTime.now(), txns.isEmpty ? dateOnly(DateTime.now()) : dateOnly(txns.last.date));
-  bool get canStep => custom == null && range != Range.all;
 }
 
 class TxFilter {

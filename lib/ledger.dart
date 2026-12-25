@@ -19,9 +19,6 @@ int balanceOf(Account a, Iterable<Txn> txns, {DateTime? upTo}) {
 
 int balanceNow(Account a, Iterable<Txn> txns) => balanceOf(a, txns, upTo: dateOnly(DateTime.now()));
 
-int totalBalance(Iterable<Account> accounts, Iterable<Txn> txns, {DateTime? upTo}) =>
-    accounts.fold(0, (s, a) => s + balanceOf(a, txns, upTo: upTo));
-
 Iterable<Txn> between(Iterable<Txn> txns, DateTime from, DateTime to) =>
     txns.where((t) => !dateOnly(t.date).isBefore(from) && !dateOnly(t.date).isAfter(to));
 

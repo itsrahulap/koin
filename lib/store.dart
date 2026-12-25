@@ -276,11 +276,6 @@ class Store extends ChangeNotifier {
   Future<void> _saveCategories() =>
       _put('categories', 'all', {'expense': [for (final c in expenseCategories) c.toJson()], 'income': [for (final c in incomeCategories) c.toJson()]});
 
-  bool categoryUsed(TxnKind kind, String name, [String? sub]) =>
-      _txns.values.any((t) => t.kind == kind && t.category == name && (sub == null || t.sub == sub)) ||
-      _recurring.values.any((r) => r.kind == kind && r.category == name && (sub == null || r.sub == sub)) ||
-      (kind == TxnKind.expense && _budgets.values.any((b) => b.categories.any((c) => sub == null ? c == name || c.startsWith('$name/') : c == '$name/$sub')));
-
   Future<void> saveCategory(TxnKind kind, int? index, Category c) => _atomically(() async {
     final list = categoriesOf(kind);
     if (index == null) {
@@ -351,12 +346,6 @@ class Store extends ChangeNotifier {
     await _recategorize(kind, (category, sub) => gone(category, sub) ? to : (category, sub), budgets: false);
   }
 
-  Future<void> moveCategory(TxnKind kind, int index, int by) {
-    final list = categoriesOf(kind);
-    list.insert(index + by, list.removeAt(index));
-    return _saveCategories();
-  }
-
   Future<void> saveTxn(Txn t) {
     _txns[t.id] = t;
     return _put('txn', t.id, t.toJson());
@@ -392,11 +381,6 @@ class Store extends ChangeNotifier {
     return _put('recurring', r.id, r.toJson());
   }
 
-  Future<void> deleteRecurring(String id) {
-    _recurring.remove(id);
-    return _remove('recurring', id);
-  }
-
   Future<void> confirmRecurring(Recurring r, {DateTime? now}) => _atomically(() async {
     final due = r.next;
     if (due == null) return;
@@ -410,8 +394,6 @@ class Store extends ChangeNotifier {
     }
     await saveRecurring(r.advanced());
   });
-
-  Future<void> skipRecurring(Recurring r) => saveRecurring(r.advanced());
 
   Future<void> runRecurring([DateTime? now]) async {
     final today = now ?? DateTime.now();
