@@ -94,9 +94,11 @@ ThemeData themeOf(Skin s) {
   );
 }
 
+String grouped(String digits) => digits.replaceAll(RegExp(r'\B(?=(\d\d)*\d{3}$)'), ',');
+
 String money(int paise) {
   final abs = paise.abs();
-  final whole = '${abs ~/ 100}'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ' ');
+  final whole = grouped('${abs ~/ 100}');
   final fraction = abs % 100 == 0 ? '' : '.${(abs % 100).toString().padLeft(2, '0')}';
   return '${paise < 0 ? '- ' : ''}₹$whole$fraction';
 }

@@ -118,7 +118,7 @@ class _ThemeScreenState extends State<ThemeScreen> {
                   Logo(size: 28, skin: key),
                   const SizedBox(height: 10),
                   Text('Okay, you spent', style: TextStyle(fontSize: 11, color: look.heroMute)),
-                  Text('₹12 450', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: look.onHero)),
+                  Text('₹12,450', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: look.onHero)),
                 ]),
               ),
               Padding(

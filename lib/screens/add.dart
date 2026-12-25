@@ -96,7 +96,7 @@ class _AddScreenState extends State<AddScreen> {
     final to = others.where((a) => a.id == _to).firstOrNull ?? others.firstOrNull;
     final category = store.categoriesOf(_kind).where((c) => c.name == _category).firstOrNull;
     final dot = _amount.indexOf('.');
-    final whole = (dot < 0 ? _amount : _amount.substring(0, dot)).replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ' ');
+    final whole = grouped(dot < 0 ? _amount : _amount.substring(0, dot));
     final shown = _amount.isEmpty ? '₹0' : '₹$whole${dot < 0 ? '' : _amount.substring(dot)}';
     final keyHeight = ((MediaQuery.sizeOf(context).height - (transfer ? 510 : 480)) / 4).clamp(56.0, 64.0);
 

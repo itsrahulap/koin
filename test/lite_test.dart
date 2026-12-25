@@ -33,7 +33,8 @@ void main() {
     expect(lastSource(store), AccountType.bank);
     await store.saveTxn(Txn(kind: TxnKind.expense, amount: 300, date: DateTime(2026, 12, 1), accountId: 'c'));
     expect((groupTotal(store, AccountType.bank), groupTotal(store, AccountType.cash), groupTotal(store, AccountType.card), lastSource(store)), (1000, 0, -300, AccountType.card));
-    expect((money(-485200), parseMoney('4,852.5'), parseMoney('abc')), ('- ₹4 852', 485250, null));
+    expect((money(-485200), parseMoney('4,852.5'), parseMoney('abc')), ('- ₹4,852', 485250, null));
+    expect([0, 99900, 100000, 15000000, 123456705].map(money), ['₹0', '₹999', '₹1,000', '₹1,50,000', '₹12,34,567.05']);
   });
   test('chart buckets cover each period', () {
     final at = DateTime(2026, 12, 24);
