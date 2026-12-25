@@ -66,9 +66,8 @@ class _AddScreenState extends State<AddScreen> {
     if (_kind == TxnKind.income || (old != null && old.accountId == from && amount <= old.amount)) return null;
     final store = context.store;
     final a = store.account(from)!;
-    final before = balanceNow(a, store.txns.where((t) => t.id != old?.id)), after = before - amount;
-    if (isCard(a)) return a.limit > 0 && -after > a.limit ? '${a.label} will be ${money(-after - a.limit)} over its limit. Save anyway?' : null;
-    return before >= 0 && after < 0 ? '${a.label} will drop to ${money(after)}. Save anyway?' : null;
+    final problem = shortfall(a, balanceNow(a, store.txns.where((t) => t.id != old?.id)), amount);
+    return problem == null ? null : '$problem Save anyway?';
   }
 
   Future<void> _delete() async {

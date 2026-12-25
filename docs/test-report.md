@@ -103,3 +103,37 @@ Fixed in the working tree on 25 December 2026: bugs 1 to 16. Not yet re-tested o
 ## Not tested
 
 Physical phone, iOS, Year view in Activity, Week, Year and All in Insights, creating or editing budgets, editing or deleting an entry, subcategories, renaming or deleting a category, deleting a bill, Kosh import, a real TrackWallet export, TalkBack, and upgrading from an older version.
+
+## Second round
+
+Run on 25 December 2026 on `kanakku`, starting from a clean install, with fixes made as bugs were found. Two read-only code reviews ran alongside.
+
+### Found and fixed
+
+| Bug | Checked by |
+|---|---|
+| After a theme change, export and import closed their own file picker | Emulator |
+| CSV import showed a false overdue card bill | Build only |
+| Paying a bill gave no overdraw warning | Build only |
+| A card payment on the bill day did not reduce a confirmed bill | Temporary logic test, emulator |
+| Deleting a category or subcategory widened budgets | Temporary logic test, emulator |
+| CSV import dropped transfer notes | Temporary logic test |
+| Importing a CSV and then a backup doubled entries | Temporary logic test, emulator |
+| CSV import never asked for the Cash balance when Cash was unused | Code only |
+| Restoring a backup overwrote newer edits without asking | Emulator |
+| A backup with "wallet-backup" in a note could not be restored | Code only |
+| Long balances were cut off on Accounts | Emulator |
+| Welcome screen could overflow on small screens | Normal size only |
+| Silent failure on a subcategory name with `/` or a duplicate | Emulator |
+| Tapping the selected Spend or Income tab cleared the category | Emulator |
+| "Make default" discarded unsaved edits | Code only |
+| Wrong reason when an account could not be deleted | Code only |
+
+### Passed
+
+Onboarding, adding banks and cards, spend, income, transfer, edit, delete, Activity and Insights ranges, search, budgets, bills, CSV and backup export and import, a real TrackWallet export, 2x text, landscape, and 10 000 random events with no crash.
+
+### Still open
+
+- The release build is signed with the debug key. A build from another machine could not update it without uninstalling, which deletes the data.
+- Not tested: physical phone, iOS, Kosh import, TalkBack, a small screen.

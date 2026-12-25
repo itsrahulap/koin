@@ -104,7 +104,10 @@ class _BillFormState extends State<BillForm> {
               final today = dateOnly(DateTime.now());
               final last = between(store.txns, DateTime(today.year, today.month, today.day - 27 * next.everyMonths), today).where((t) => t.kind == TxnKind.expense && t.note == next.name).firstOrNull;
               final again = last == null ? '' : 'Already paid on ${shortDate(last.date)}. ';
-              if (_paying || !await confirm(context, '${again}Pay ${money(next.amount)} for ${next.name} from ${store.account(next.accountId)?.label}?', 'Pay') || !context.mounted) return;
+              final from = store.account(next.accountId)!;
+              final problem = shortfall(from, balanceNow(from, store.txns), next.amount);
+              final warning = problem == null ? '' : ' $problem';
+              if (_paying || !await confirm(context, '${again}Pay ${money(next.amount)} for ${next.name} from ${from.label}?$warning', 'Pay') || !context.mounted) return;
               _paying = true;
               if (await guard(context, () => store.payBill(next)) && context.mounted) Navigator.pop(context);
               _paying = false;

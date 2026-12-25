@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -13,6 +14,7 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
     private var icon: String? = null
+    private var awaiting = false
     private val draft get() = File(cacheDir, "backup.json")
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -40,8 +42,14 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        awaiting = true
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
     override fun onStop() {
         super.onStop()
+        if (awaiting) return
         val wanted = icon?.takeIf { it in ICONS } ?: return
         for (name in listOf(wanted) + (ICONS - wanted)) {
             val alias = ComponentName(this, "$packageName.Icon_$name")
@@ -54,6 +62,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        awaiting = false
         if (requestCode != SAVE) return super.onActivityResult(requestCode, resultCode, data)
         val result = pending
         pending = null

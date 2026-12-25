@@ -112,6 +112,12 @@ String plain(int paise) => paise % 100 == 0 ? '${paise ~/ 100}' : (paise / 100).
 
 bool shortScreen(BuildContext context) => MediaQuery.sizeOf(context).height < 500;
 
+String? shortfall(Account a, int before, int amount) {
+  final after = before - amount;
+  if (isCard(a)) return a.limit > 0 && -after > a.limit ? '${a.label} will be ${money(-after - a.limit)} over its limit.' : null;
+  return before >= 0 && after < 0 ? '${a.label} will drop to ${money(after)}.' : null;
+}
+
 String shortDate(DateTime d) => '${d.day} ${monthNames[d.month - 1].substring(0, 3)}';
 
 bool isCard(Account a) => a.type == AccountType.card;

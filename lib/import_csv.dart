@@ -57,7 +57,7 @@ DateTime? _readDate(String raw) {
 
 String writeCsv(Iterable<Account> accounts, List<Txn> newestFirst) {
   final byId = {for (final a in accounts) a.id: a};
-  final out = StringBuffer('Date,Transaction,Account,Currency,Amount,Amount_INR,Category,Subcategory,Note,Account_Type,Limit,Bill_Day,Due_Day,Last4\n');
+  final out = StringBuffer('Date,Transaction,Account,Currency,Amount,Amount_INR,Category,Subcategory,Note,Account_Type,Limit,Bill_Day,Due_Day,Last4,Due_Amount,Due_For\n');
   String bare(String v) => '"${v.replaceAll('"', '""')}"';
   String quote(String v) => bare(RegExp(r'^[=+@]').hasMatch(v) ? "'$v" : v);
   String decimal(int paise) => (paise / 100).toStringAsFixed(2);
@@ -66,7 +66,7 @@ String writeCsv(Iterable<Account> accounts, List<Txn> newestFirst) {
     out.writeln([
       ...[date.toIso8601String(), type, a.name, 'INR', decimal(paise), decimal(paise)].map(bare),
       ...[category, sub, note].map(quote),
-      ...[a.type.name, card ? decimal(a.limit) : '', card ? '${a.statementDay}' : '', card ? '${a.dueDay}' : '', type == 'Opening' ? a.last4 : ''].map(bare),
+      ...[a.type.name, card ? decimal(a.limit) : '', card ? '${a.statementDay}' : '', card ? '${a.dueDay}' : '', type == 'Opening' ? a.last4 : '', card && a.dueAmount != null ? decimal(a.dueAmount!) : '', card ? a.dueFor?.toIso8601String() ?? '' : ''].map(bare),
     ].join(','));
   }
 
@@ -104,6 +104,7 @@ String writeCsv(Iterable<Account> accounts, List<Txn> newestFirst) {
     return used['$key|${guess.name}'] ??= () {
       final named = existing.where((a) => a.name.toLowerCase() == key);
       final limit = double.tryParse(at('Limit')) ?? 0;
+      final owed = double.tryParse(at('Due_Amount'));
       return named.where((a) => a.type == guess).firstOrNull ??
           (given == null ? named.firstOrNull : null) ??
           Account(
@@ -112,7 +113,9 @@ String writeCsv(Iterable<Account> accounts, List<Txn> newestFirst) {
               limit: limit > 0 && limit <= _largest ? (limit * 100).round() : 0,
               statementDay: (int.tryParse(at('Bill_Day')) ?? 1).clamp(1, 31),
               dueDay: (int.tryParse(at('Due_Day')) ?? 1).clamp(1, 31),
-              last4: at('Last4'));
+              last4: at('Last4'),
+              dueAmount: owed != null && owed.abs() <= _largest ? (owed * 100).round() : null,
+              dueFor: _readDate(at('Due_For')));
     }();
   }
 
