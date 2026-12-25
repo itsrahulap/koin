@@ -144,7 +144,7 @@ class _CategoryFormState extends State<CategoryForm> {
 
     Future<void> save() async {
       final name = _name.text.trim();
-      if (name.isEmpty || name.contains('/')) return toast(context, 'Enter a name without /');
+      if (name.isEmpty || name.contains('/')) return toast(context, name.isEmpty ? 'Enter a name' : 'Enter a name without /');
       if (list.any((c) => c.name.toLowerCase() == name.toLowerCase() && c.name != _saved)) return toast(context, 'That name is taken');
       final next = category?.copyWith(name: name, iconIndex: icon) ?? Category(name, icon, list.length % appColors.length);
       if (!await guard(context, () => store.saveCategory(widget.kind, category == null ? null : index, next)) || !mounted) return;

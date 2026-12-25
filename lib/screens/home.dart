@@ -61,19 +61,6 @@ class HomeScreen extends StatelessWidget {
         const Text('Okay, you spent', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Amount(spent, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700))),
         Text(before == 0 ? '${month.length} ${month.length == 1 ? 'entry' : 'entries'} this month' : '${money((spent - before).abs())} ${spent > before ? 'more' : 'less'} than by this day last month', style: TextStyle(fontSize: 12, color: s.heroMute)),
-        const SizedBox(height: 14),
-        Material(
-          color: s.onHero.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () => push(context, const ActivityScreen(search: true)),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(children: [Icon(Icons.search_rounded, size: 20, color: s.heroMute), const SizedBox(width: 10), Expanded(child: Text('Search by note or category', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: s.heroMute)))]),
-            ),
-          ),
-        ),
       ],
       children: [
         const _MoneyCards(),

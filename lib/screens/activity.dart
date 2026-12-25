@@ -8,9 +8,10 @@ import 'add.dart';
 import 'home.dart';
 
 class ActivityScreen extends StatefulWidget {
-  const ActivityScreen({super.key, this.search = false, this.category, this.account});
+  const ActivityScreen({super.key, this.search = false, this.category, this.account, this.span});
   final bool search;
   final String? category, account;
+  final Span? span;
   @override
   State<ActivityScreen> createState() => _ActivityScreenState();
 }
@@ -70,10 +71,13 @@ class _ActivityScreenState extends State<ActivityScreen> {
     ];
   }
 
+  Iterable<Txn> _scoped(Iterable<Txn> txns) => txns.where((t) => (widget.category == null || (t.kind != TxnKind.transfer && t.category == widget.category)) && (widget.account == null || t.accountId == widget.account || t.toAccountId == widget.account));
+
   Widget _searchPage() {
     final s = context.skin, store = context.store;
     final query = _field.text.trim().toLowerCase();
-    final shown = store.txns.where((t) => query.isEmpty || '${t.category} ${t.sub} ${t.note} ${store.account(t.accountId)?.label}'.toLowerCase().contains(query)).toList();
+    final period = widget.span?.label ?? 'All time';
+    final shown = _scoped(store.txns).where((t) => (widget.span?.contains(t.date) ?? true) && (query.isEmpty || '${t.category} ${t.sub} ${t.note} ${store.account(t.accountId)?.label}'.toLowerCase().contains(query))).toList();
     return Sheet(title: 'Search', children: [
       TextField(
         controller: _field,
@@ -81,7 +85,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         textInputAction: TextInputAction.search,
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) => _remember(),
-        decoration: const InputDecoration(hintText: 'Search by note or category', prefixIcon: Icon(Icons.search_rounded)),
+        decoration: InputDecoration(hintText: 'Search in $period', prefixIcon: const Icon(Icons.search_rounded)),
       ),
       if (query.isEmpty && store.searches.isNotEmpty) ...[
         Heading('Recent', more: 'Clear', onMore: () => guard(context, () => store.saveSearches([]))),
@@ -91,7 +95,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
-            Text('${shown.length} ${shown.length == 1 ? 'entry' : 'entries'}', style: TextStyle(fontSize: 12, color: s.mute)),
+            Text('${shown.length} ${shown.length == 1 ? 'entry' : 'entries'} · $period', style: TextStyle(fontSize: 12, color: s.mute)),
             if (sumOf(shown, TxnKind.expense) case final spent when spent > 0) Text('Spent ${money(spent)}', style: TextStyle(fontSize: 12, color: s.bad)),
             if (sumOf(shown, TxnKind.income) case final got when got > 0) Text('Received ${money(got)}', style: TextStyle(fontSize: 12, color: s.good)),
           ]),
@@ -106,7 +110,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final s = context.skin, store = context.store;
     final today = dateOnly(DateTime.now());
     final account = store.account(widget.account);
-    final all = store.txns.where((t) => (widget.category == null || (t.kind != TxnKind.transfer && t.category == widget.category)) && (widget.account == null || t.accountId == widget.account || t.toAccountId == widget.account)).toList();
+    final all = _scoped(store.txns).toList();
     final newest = all.isEmpty || all.first.date.isBefore(today) ? today : dateOnly(all.first.date);
     final span = _range == Range.all ? Span(Range.all, all.isEmpty ? today : dateOnly(all.last.date), newest) : Span.of(_range, 0, _at, _at);
     final within = all.where((t) => span.contains(t.date)).toList();
@@ -138,7 +142,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         Row(children: [
           if (pushed) IconButton(tooltip: 'Back', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
           Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
-          IconButton(tooltip: 'Search', onPressed: () => push(context, const ActivityScreen(search: true)), icon: const Icon(Icons.search_rounded)),
+          IconButton(tooltip: 'Search', onPressed: () => push(context, ActivityScreen(search: true, category: widget.category, account: widget.account, span: _range == Range.all ? null : span)), icon: const Icon(Icons.search_rounded)),
         ]),
         if (widget.account == null && widget.category == null) ...[
           const SizedBox(height: 12),
