@@ -55,6 +55,11 @@ class _AddScreenState extends State<AddScreen> {
     if (ok && mounted) Navigator.pop(context);
   }
 
+  Future<void> _delete() async {
+    if (!await confirm(context, 'Delete this entry?', 'Delete') || !mounted) return;
+    if (await guard(context, () => context.store.deleteTxn(_old!.id)) && mounted) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.skin, store = context.store;
@@ -89,8 +94,9 @@ class _AddScreenState extends State<AddScreen> {
     return Sheet(
       close: true,
       title: _old == null ? 'New entry' : 'Edit entry',
-      action: 'Save',
-      onAction: () => _save(from, to),
+      action: _old == null ? 'Save' : 'Delete',
+      actionColor: _old == null ? null : s.bad,
+      onAction: _old == null ? () => _save(from, to) : _delete,
       bottom: Padding(padding: const EdgeInsets.fromLTRB(20, 6, 20, 12), child: BigButton('Save', onTap: () => _save(from, to))),
       children: [
         Segments(const ['Spend', 'Income', 'Transfer'], selected: const [TxnKind.expense, TxnKind.income, TxnKind.transfer].indexOf(_kind), onPick: (i) => setState(() {
@@ -153,14 +159,6 @@ class _AddScreenState extends State<AddScreen> {
         ],
         const SizedBox(height: 16),
         TextField(controller: _note, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Note (optional)')),
-        if (_old != null)
-          TextButton(
-            onPressed: () async {
-              if (!await confirm(context, 'Delete this entry?', 'Delete') || !context.mounted) return;
-              if (await guard(context, () => store.deleteTxn(_old.id)) && context.mounted) Navigator.pop(context);
-            },
-            child: Text('Delete', style: TextStyle(color: s.bad)),
-          ),
       ],
     );
   }

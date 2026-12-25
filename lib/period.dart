@@ -46,6 +46,24 @@ class Span {
   bool contains(DateTime d) => !dateOnly(d).isBefore(start) && !dateOnly(d).isAfter(last);
 }
 
+List<Span> bucketsOf(Span span) {
+  List<Span> of(Range range, DateTime from, DateTime to) {
+    final out = <Span>[];
+    for (var d = from; !d.isAfter(to); d = addDays(out.last.last, 1)) {
+      out.add(Span.of(range, 0, d, d));
+    }
+    return out;
+  }
+
+  final start = span.start, last = span.last;
+  return switch (span.range) {
+    Range.day => of(Range.day, Span.of(Range.week, 0, start, start).start, Span.of(Range.week, 0, start, start).last),
+    Range.year => of(Range.month, start, last),
+    Range.all => of((last.year - start.year) * 12 + last.month - start.month < 24 ? Range.month : Range.year, start, last),
+    _ => of(Range.day, start, last),
+  };
+}
+
 class PeriodState {
   PeriodState([this.range = Range.month]);
   Range range;

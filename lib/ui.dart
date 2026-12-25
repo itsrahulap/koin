@@ -232,9 +232,10 @@ class Amount extends StatelessWidget {
 }
 
 class Sheet extends StatelessWidget {
-  const Sheet({super.key, this.title, this.action, this.onAction, this.close = false, this.children = const [], this.bottom});
+  const Sheet({super.key, this.title, this.action, this.onAction, this.actionColor, this.close = false, this.children = const [], this.bottom});
   final String? title, action;
   final VoidCallback? onAction;
+  final Color? actionColor;
   final bool close;
   final List<Widget> children;
   final Widget? bottom;
@@ -252,7 +253,7 @@ class Sheet extends StatelessWidget {
                 child: Row(children: [
                   if (Navigator.canPop(context)) IconButton(tooltip: close ? 'Close' : 'Back', onPressed: () => Navigator.pop(context), icon: Icon(close ? Icons.close_rounded : Icons.arrow_back_rounded)) else const SizedBox(width: 16),
                   Expanded(child: Text(title!, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
-                  if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+                  if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: TextStyle(color: actionColor))),
                 ]),
               ),
             Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: risen(children))),

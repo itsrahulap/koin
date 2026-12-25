@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koin/models.dart';
+import 'package:koin/period.dart';
 import 'package:koin/store.dart';
 import 'package:koin/ui.dart';
 
@@ -20,5 +21,12 @@ void main() {
     await store.saveTxn(Txn(kind: TxnKind.expense, amount: 300, date: DateTime(2026, 12, 1), accountId: 'c'));
     expect((groupTotal(store, false), groupTotal(store, true), lastPaidByCard(store)), (1000, -300, true));
     expect((money(-485200), parseMoney('4,852.5'), parseMoney('abc')), ('- ₹4 852', 485250, null));
+  });
+  test('chart buckets cover each period', () {
+    final at = DateTime(2026, 12, 24);
+    int count(Range r) => bucketsOf(Span.of(r, 0, at, at)).length;
+    expect((count(Range.day), count(Range.week), count(Range.month), count(Range.year)), (7, 7, 31, 12));
+    expect(bucketsOf(Span(Range.all, DateTime(2026, 7, 9), at)).length, 6);
+    expect(bucketsOf(Span(Range.all, DateTime(2023, 1, 1), at)).map((b) => b.start.year), [2023, 2024, 2025, 2026]);
   });
 }
