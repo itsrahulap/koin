@@ -1,0 +1,18 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: Steps to reproduce, what you expected and what you saw. Do not include real financial data.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Device and Android version
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Koin version

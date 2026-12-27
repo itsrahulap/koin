@@ -1,5 +1,8 @@
 # Koin
 
+[![CI](https://github.com/itsrahulap/koin/actions/workflows/ci.yml/badge.svg)](https://github.com/itsrahulap/koin/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+
 A personal money tracker for Android, built with Flutter. Add a spend in two taps and see where the month went. Data stays on the phone, and amounts are in rupees.
 
 <table>
@@ -9,10 +12,14 @@ A personal money tracker for Android, built with Flutter. Add a spend in two tap
 
 [See every screen](docs/screens.md)
 
+## Install
+
+Download the APK for your phone from the [releases page](https://github.com/itsrahulap/koin/releases). Most phones need the `arm64-v8a` file. If there is no release yet, build it yourself as described below.
+
 ## Features
 
 - **Accounts:** banks, cash and credit cards, with card limits, bill day and due day.
-- **Entries:** spends, income and transfers, with categories, subcategories and notes.
+- **Entries:** spends, income and transfers, with categories, subcategories and notes, once or repeating.
 - **Activity:** day, week, month, year and all-time views, with a spending chart, filters and search.
 - **Insights:** where the money went, by category and by month.
 - **Budgets:** weekly, monthly, yearly or one-time limits on the categories and accounts you choose.
@@ -21,7 +28,7 @@ A personal money tracker for Android, built with Flutter. Add a spend in two tap
 
 ## Run it
 
-You need Flutter 3.50 or later and an Android device or emulator.
+You need Flutter 3.50.1 or later, JDK 17 and an Android device or emulator.
 
 ```sh
 flutter pub get
@@ -34,13 +41,15 @@ Build a release APK:
 flutter build apk --release --split-per-abi
 ```
 
-The release build is currently signed with the debug key. An APK built on a different computer cannot update an installed copy, and uninstalling erases your data. Export a backup first.
+Without `android/key.properties`, the release build is signed with the debug key. An APK built on a different computer then cannot update an installed copy, and uninstalling erases your data. See [Releasing](docs/releasing.md).
 
 ## Your data
 
 Everything is stored in a local SQLite database (`koin.db`). Uninstalling the app deletes it.
 
-- **Back up:** Settings > Export backup saves a JSON file (Android only).
+- **Private:** the release build asks for no internet permission. There are no accounts, ads or analytics.
+- **Back up:** Settings > Export backup saves a JSON file. Settings > Export spreadsheet saves a CSV. Backups are not encrypted.
+- **Erase:** Settings > Erase all data removes everything on the phone.
 - **Restore or import:** Settings > Import data accepts a Koin backup, a `wallet-backup` JSON file, or a CSV with the columns `Date, Transaction, Account, Amount_INR, Category, Subcategory, Note`.
 
 ## Project layout
@@ -63,3 +72,11 @@ flutter analyze
 flutter test
 flutter test tool/screens_test.dart   # refresh docs/screens
 ```
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Report security problems as described in [SECURITY.md](SECURITY.md).
+
+## Licence
+
+[MIT](LICENSE)
