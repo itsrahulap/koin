@@ -88,6 +88,7 @@ ThemeData themeOf(Skin s) {
     colorScheme: scheme,
     scaffoldBackgroundColor: s.sheet,
     splashFactory: NoSplash.splashFactory,
+    tooltipTheme: const TooltipThemeData(preferBelow: false),
     splashColor: Colors.transparent,
     highlightColor: Colors.transparent,
     inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: s.soft, border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none)),
