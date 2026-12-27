@@ -454,20 +454,6 @@ class Store extends ChangeNotifier {
     return _put('setting', 'backup', {'at': at.toIso8601String()});
   }
 
-  Future<void> eraseAll() async {
-    await _db?.delete('records');
-    expenseCategories = [...defaultExpenseCategories];
-    incomeCategories = [...defaultIncomeCategories];
-    if (_db == null) {
-      for (final map in [_accounts, _txns, _bills, _budgets, _recurring]) {
-        map.clear();
-      }
-      welcomed = false;
-    }
-    await _reload();
-    await saveAccount(Account(id: 'cash', name: 'Cash', type: AccountType.cash));
-  }
-
   Future<void> markWelcomed() {
     welcomed = true;
     return _put('setting', 'welcomed', {});
