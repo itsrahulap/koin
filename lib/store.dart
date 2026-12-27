@@ -27,6 +27,7 @@ class Store extends ChangeNotifier {
   Set<String> homeHidden = {};
   Set<String> balanceAccounts = {};
   List<String> accountOrder = [];
+  List<String> budgetOrder = [];
   List<String> widgetBudgets = [];
   List<String> searches = [];
   String skin = 'pine';
@@ -87,6 +88,8 @@ class Store extends ChangeNotifier {
           _recurring[id] = Recurring.fromJson(j);
         case 'setting' when id == 'accounts':
           accountOrder = (j['order'] as List).cast<String>();
+        case 'setting' when id == 'budgetOrder':
+          budgetOrder = (j['order'] as List).cast<String>();
         case 'setting' when id == 'searches':
           searches = (j['words'] as List).cast<String>();
         case 'setting' when id == 'widget':
@@ -114,6 +117,7 @@ class Store extends ChangeNotifier {
     homeHidden = blank.homeHidden;
     balanceAccounts = blank.balanceAccounts;
     accountOrder = blank.accountOrder;
+    budgetOrder = blank.budgetOrder;
     searches = blank.searches;
     widgetBudgets = blank.widgetBudgets;
     skin = blank.skin;
@@ -129,7 +133,10 @@ class Store extends ChangeNotifier {
       ];
   List<Txn> get txns => _sorted ??= List.unmodifiable(_txns.values.toList()..sort((a, b) => b.date.compareTo(a.date)));
   List<Bill> get bills => _bills.values.toList()..sort((a, b) => a.due.compareTo(b.due));
-  List<Budget> get budgets => _budgets.values.toList();
+  List<Budget> get budgets => [
+        for (final id in budgetOrder) ?_budgets[id],
+        ..._budgets.values.where((b) => !budgetOrder.contains(b.id)),
+      ];
   List<Recurring> get recurring {
     final far = DateTime(9999);
     return _recurring.values.toList()..sort((a, b) => (a.next ?? far).compareTo(b.next ?? far));
@@ -187,6 +194,25 @@ class Store extends ChangeNotifier {
   Future<void> _saveAccountOrder(List<String> ids) {
     accountOrder = ids;
     return _put('setting', 'accounts', {'order': ids});
+  }
+
+  Future<void> moveBudget(String id, String target) {
+    final ids = [for (final b in budgets) b.id];
+    final to = ids.indexOf(target);
+    ids.remove(id);
+    ids.insert(to, id);
+    return _saveBudgetOrder(ids);
+  }
+
+  Future<void> _saveBudgetOrder(List<String> ids) {
+    budgetOrder = ids;
+    return _put('setting', 'budgetOrder', {'order': ids});
+  }
+
+  Future<void> moveCategory(TxnKind kind, int from, int to) {
+    final list = categoriesOf(kind);
+    list.insert(to, list.removeAt(from));
+    return _saveCategories();
   }
 
   Future<void> saveAccount(Account a) {
@@ -454,20 +480,6 @@ class Store extends ChangeNotifier {
     return _put('setting', 'backup', {'at': at.toIso8601String()});
   }
 
-  Future<void> eraseAll() async {
-    await _db?.delete('records');
-    expenseCategories = [...defaultExpenseCategories];
-    incomeCategories = [...defaultIncomeCategories];
-    if (_db == null) {
-      for (final map in [_accounts, _txns, _bills, _budgets, _recurring]) {
-        map.clear();
-      }
-      welcomed = false;
-    }
-    await _reload();
-    await saveAccount(Account(id: 'cash', name: 'Cash', type: AccountType.cash));
-  }
-
   Future<void> markWelcomed() {
     welcomed = true;
     return _put('setting', 'welcomed', {});
@@ -564,6 +576,7 @@ class Store extends ChangeNotifier {
         'skin': skin,
         'accountOrder': accountOrder,
         'widgetBudgets': widgetBudgets,
+        'budgetOrder': budgetOrder,
       });
 
   Future<int> importBackup(String source) async {
@@ -573,7 +586,7 @@ class Store extends ChangeNotifier {
     final List<Budget> budgets;
     final List<Recurring> recurring;
     final List<Category> expense, income;
-    final List<String> order, hidden, shown, arranged, widgeted;
+    final List<String> order, hidden, shown, arranged, widgeted, ranked;
     final ThemeMode theme;
     final String? look;
     try {
@@ -596,6 +609,7 @@ class Store extends ChangeNotifier {
       look = j['skin'] as String?;
       arranged = ((j['accountOrder'] as List?) ?? const []).cast<String>().toList();
       widgeted = ((j['widgetBudgets'] as List?) ?? const []).cast<String>().toList();
+      ranked = ((j['budgetOrder'] as List?) ?? const []).cast<String>().toList();
     } on FormatException {
       rethrow;
     } catch (_) {
@@ -652,6 +666,7 @@ class Store extends ChangeNotifier {
       await setTheme(theme);
       if (look != null) await saveSkin(look);
       if (arranged.isNotEmpty) await _saveAccountOrder(arranged);
+      if (ranked.isNotEmpty) await _saveBudgetOrder(ranked);
     });
     return added;
   }

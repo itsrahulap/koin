@@ -27,27 +27,10 @@ class _BanksScreenState extends State<BanksScreen> {
   var _type = AccountType.bank;
   String? _front;
 
-  Future<void> _reorder() => showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        backgroundColor: context.skin.sheet,
-        builder: (_) => SafeArea(
-          child: Builder(builder: (c) {
-            final store = c.store, list = group(store, _type);
-            return ReorderableListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              onReorderItem: (from, to) {
-                final all = [for (final a in store.accounts) a.id];
-                guard(c, () => store.moveAccount(all.indexOf(list[from].id), all.indexOf(list[to].id)));
-              },
-              children: [
-                for (final a in list) ListTile(key: ValueKey(a.id), title: Text(a.label), trailing: const Icon(Icons.drag_handle_rounded)),
-              ],
-            );
-          }),
-        ),
-      );
+  Future<void> _reorder() => reorderSheet(context, (store) => [for (final a in group(store, _type)) (a.id, a.label)], (store, from, to) {
+        final all = [for (final a in store.accounts) a.id], list = group(store, _type);
+        return store.moveAccount(all.indexOf(list[from].id), all.indexOf(list[to].id));
+      });
 
   Widget _row(Account a, int i, bool first) {
     final s = context.skin, store = context.store;

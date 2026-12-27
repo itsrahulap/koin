@@ -49,7 +49,6 @@ Everything is stored in a local SQLite database (`koin.db`). Uninstalling the ap
 
 - **Private:** the release build asks for no internet permission. There are no accounts, ads or analytics.
 - **Back up:** Settings > Export backup saves a JSON file. Settings > Export spreadsheet saves a CSV. Backups are not encrypted.
-- **Erase:** Settings > Erase all data removes everything on the phone.
 - **Restore or import:** Settings > Import data accepts a Koin backup, a `wallet-backup` JSON file, or a CSV with the columns `Date, Transaction, Account, Amount_INR, Category, Subcategory, Note`.
 
 ## Project layout

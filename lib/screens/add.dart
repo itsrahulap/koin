@@ -157,8 +157,8 @@ class _AddScreenState extends State<AddScreen> {
       quiet(Icons.calendar_today_rounded, dayText(_date) == dayText(DateTime.now()) ? 'Today' : dayText(_date), _pickDate),
       quiet(Icons.notes_rounded, _note.isEmpty ? 'Add note' : _note, _editNote),
       if (_old == null)
-        quiet(Icons.repeat_rounded, switch (_repeat) { RepeatUnit.week => 'Weekly', RepeatUnit.month => 'Monthly', RepeatUnit.year => 'Yearly', _ => 'No repeat' }, () {
-          const units = [null, RepeatUnit.week, RepeatUnit.month, RepeatUnit.year];
+        quiet(Icons.repeat_rounded, switch (_repeat) { RepeatUnit.day => 'Daily', RepeatUnit.week => 'Weekly', RepeatUnit.month => 'Monthly', RepeatUnit.year => 'Yearly', _ => 'No repeat' }, () {
+          const units = [null, RepeatUnit.day, RepeatUnit.week, RepeatUnit.month, RepeatUnit.year];
           setState(() => _repeat = units[(units.indexOf(_repeat) + 1) % units.length]);
         }),
     ]);

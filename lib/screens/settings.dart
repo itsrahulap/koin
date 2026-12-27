@@ -75,13 +75,6 @@ class SettingsScreen extends StatelessWidget {
     if (message != null) messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _erase(BuildContext context) async {
-    final store = context.store, navigator = Navigator.of(context);
-    final word = await askText(context, 'Type ERASE to delete everything');
-    if (word?.toUpperCase() != 'ERASE' || !context.mounted) return;
-    if (await guard(context, store.eraseAll)) navigator.popUntil((r) => r.isFirst);
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = context.skin, last = context.store.lastBackup;
@@ -99,7 +92,6 @@ class SettingsScreen extends StatelessWidget {
         (Icons.upload_file_rounded, 'Import data', () => importFile(context)),
         (Icons.download_rounded, 'Export backup', () => _export(context)),
         (Icons.table_chart_rounded, 'Export spreadsheet (CSV)', () => _export(context, csv: true)),
-        (Icons.delete_forever_rounded, 'Erase all data', () => _erase(context)),
       ].indexed)
         Item(boxed: true, icon: icon, tint: s.tints[i % 4], title: label, sub: label == 'Export backup' ? backup : '', onTap: tap),
     ]);

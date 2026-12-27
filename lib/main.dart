@@ -134,7 +134,7 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final s = context.skin;
-    const tabs = [(Icons.grid_view_outlined, 'Home'), (Icons.format_list_bulleted_rounded, 'Activity'), (Icons.pie_chart_outline_rounded, 'Insights'), (Icons.track_changes_rounded, 'Budgets')];
+    const tabs = [(Icons.grid_view_outlined, 'Home'), (Icons.pie_chart_outline_rounded, 'Insights'), (Icons.format_list_bulleted_rounded, 'Activity'), (Icons.track_changes_rounded, 'Budgets')];
     final light = s.onHero != Colors.white;
     final accent = tabAccent(context);
     Widget tab(int i) {
@@ -166,7 +166,7 @@ class _ShellState extends State<Shell> {
         if (!didPop) setState(() => _tab = 0);
       },
       child: Scaffold(
-        body: KeyedSubtree(key: ValueKey(_tab), child: switch (_tab) { 0 => const HomeScreen(), 1 => const ActivityScreen(), 2 => const InsightsScreen(), _ => const BudgetsScreen() }),
+        body: KeyedSubtree(key: ValueKey(_tab), child: switch (_tab) { 0 => const HomeScreen(), 1 => const InsightsScreen(), 2 => const ActivityScreen(), _ => const BudgetsScreen() }),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: EdgeInsets.fromLTRB(14, shortScreen(context) ? 2 : 6, 14, shortScreen(context) ? 2 : 10),

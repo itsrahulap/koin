@@ -6,7 +6,7 @@
 
 ## Summary
 
-**53 of 59 cases pass, 6 fail** on the current code (uncommitted). The first run on `3244641` had 18 failures.
+**53 of 58 cases pass, 5 fail** on the current code (uncommitted). The first run on `3244641` had 18 failures.
 
 Save and discard confirmations were then removed on your request. That includes the warning for backdated repeating entries, so that High bug is open again.
 
@@ -19,7 +19,6 @@ Save and discard confirmations were then removed on your request. That includes 
 | High | A backdated repeating entry creates every missed entry at once, with no warning and no bulk undo (accepted when save confirmations were removed) | EN-12 | Restore only this one warning, or add entries from today only |
 | Low | Deleting an older bill payment does not mark that month unpaid | BL-06 | Warn that the due date will not move back |
 | Low | Activity can page into empty future months | AV-01 | Disable Later at the current period, as Insights does |
-| Low | A wrong erase word closes the dialog silently | DA-06 | Say nothing was erased, and label the button Erase |
 | Low | "₹0 less than by this day last month" | HM-01 | Say "Same as by this day last month" |
 | Low | One-day "Biggest day" chart is a solid black block | IN-01 | Hide the chart below two days, or cap bar width |
 
@@ -51,7 +50,7 @@ Physical phone, iOS, TalkBack, wallet-backup import, choosing a file in the impo
 | Card billing | Statement and due dates, confirm or edit amount due, pay card |
 | Bills | Once, monthly, yearly; pay, skip, edit, delete; card dues listed |
 | Repeating entries | Weekly, monthly, yearly; created automatically; stop |
-| Data | JSON backup and restore, CSV export and import, wallet-backup import, erase all |
+| Data | JSON backup and restore, CSV export and import, wallet-backup import |
 | Themes | Six themes, follow phone light or dark, launcher icon follows theme |
 
 ## Test cases
@@ -109,7 +108,6 @@ Physical phone, iOS, TalkBack, wallet-backup import, choosing a file in the impo
 | DA-03 | Import bad date, huge amount, empty account | Clear message with line number | Pass | L |  |
 | DA-04 | Import a file that is not a backup | Clear message | Pass | L |  |
 | DA-05 | Export backup opens the system save screen | File can be saved, backup date shown | Pass | E |  |
-| DA-06 | Erase all: type a wrong word | Nothing erased, user told why | Fail | E | Dialog closes, no message |
 | TH-01 | Change theme, go Home, reopen from recents | App resumes, new icon | Pass | E | Retested: stays in recent apps, icon changes |
 | DV-01 | Font size 2.0: Home and New entry | Readable, Save reachable | Pass | E |  |
 | DV-02 | Landscape: New entry | Keypad and Save reachable | Pass | E | Retested: two columns, all on screen |

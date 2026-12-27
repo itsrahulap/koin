@@ -62,6 +62,15 @@ class BudgetsScreen extends StatelessWidget {
       header: [
         Row(children: [
           const Expanded(child: Text('Budgets', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
+          if (rest.length > 1)
+            IconButton(
+              tooltip: 'Reorder budgets',
+              onPressed: () => reorderSheet(context, (store) => [for (final b in store.budgets) if (b.id != main?.id) (b.id, b.name)], (store, from, to) {
+                final ids = [for (final b in store.budgets) if (b.id != main?.id) b.id];
+                return store.moveBudget(ids[from], ids[to]);
+              }),
+              icon: const Icon(Icons.swap_vert_rounded),
+            ),
           IconButton(tooltip: 'New budget', onPressed: () => push(context, const BudgetForm()), icon: const Icon(Icons.add_rounded)),
         ]),
         if (main != null) ...[
