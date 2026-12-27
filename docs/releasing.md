@@ -1,43 +1,33 @@
 # Releasing
 
-A tag such as `v1.2.0` starts the [release workflow](../.github/workflows/release.yml). It builds signed APKs for each processor type and publishes a GitHub release with them.
+Every push to `main` runs the [workflow](../.github/workflows/ci.yml). It analyses the code, builds Android APKs and an unsigned iOS IPA, and publishes them as a GitHub release. Pull requests build the same files without releasing them.
 
-## One-time setup: the signing key
+The version is the major and minor number from `pubspec.yaml` followed by the workflow run number, for example `1.0.57`. To start a new series, change `version:` in `pubspec.yaml`.
 
-Android only updates an app when the new APK is signed with the same key. **If you lose the key, users must uninstall, which erases their data.** Keep two copies somewhere safe, and never commit it.
+## Signing key
 
-```sh
-keytool -genkeypair -v -keystore release.jks -keyalg RSA -keysize 4096 -validity 10000 -alias koin
-base64 -i release.jks | gh secret set KEYSTORE_BASE64
-gh secret set KEYSTORE_PASSWORD
-gh secret set KEY_ALIAS --body koin
-gh secret set KEY_PASSWORD
-```
-
-`keytool` may use one password for both the store and the key. Set both secrets to it in that case. The workflow stops if the secrets are missing.
-
-To sign a local build, put the keystore in `android/` and create `android/key.properties`:
-
-```properties
-storeFile=release.jks
-storePassword=...
-keyAlias=koin
-keyPassword=...
-```
-
-Both files are ignored by git.
-
-## Each release
-
-1. Set `version:` in `pubspec.yaml`, for example `1.2.0+3`. The number after `+` must go up every time.
-2. Add the version to `CHANGELOG.md`.
-3. Merge to `main`, then tag it:
+Android only updates an app when the new APK is signed with the same key. Store yours as a repository secret, and keep a copy somewhere safe. **If you lose it, users must uninstall, which erases their data.**
 
 ```sh
-git tag v1.2.0
-git push origin v1.2.0
+base64 -i ~/.android/debug.keystore | gh secret set ANDROID_KEYSTORE_BASE64
 ```
 
-The tag must match the version in `pubspec.yaml`.
+This is the key your own computer signs with, so releases update the copies you installed from it.
 
-Anyone with a debug-signed copy installed must export a backup, uninstall, install the release and import the backup.
+To use a new key instead, create it in the same format, then store that file:
+
+```sh
+keytool -genkeypair -v -keystore release.keystore -keyalg RSA -keysize 4096 -validity 10000 \
+  -alias androiddebugkey -storepass android -keypass android -dname "CN=Koin"
+base64 -i release.keystore | gh secret set ANDROID_KEYSTORE_BASE64
+```
+
+The passwords are the Android debug defaults, so the file itself is the secret. Never commit it.
+
+### Without the secret
+
+The build still runs, signed with a temporary key that differs every time. The release is marked as a pre-release, and it cannot update an installed copy.
+
+## Version numbers on your own phone
+
+A local build has a lower version number than a released one, so Android refuses to install it over a release. Pass a higher `--build-number` to `flutter build apk` if you need to.
