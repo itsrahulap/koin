@@ -865,3 +865,22 @@ class Breakdown extends StatelessWidget {
     ]);
   }
 }
+
+Future<void> reorderSheet(BuildContext context, List<(String, String)> Function(Store) items, Future<void> Function(Store, int, int) move) => showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: context.skin.sheet,
+      builder: (_) => SafeArea(
+        child: Builder(builder: (c) {
+          final store = c.store;
+          return ReorderableListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            onReorderItem: (from, to) => guard(c, () => move(store, from, to)),
+            children: [
+              for (final (id, label) in items(store)) ListTile(key: ValueKey(id), title: Text(label), trailing: const Icon(Icons.drag_handle_rounded)),
+            ],
+          );
+        }),
+      ),
+    );

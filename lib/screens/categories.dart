@@ -41,7 +41,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               child: Row(children: [
                 IconButton(tooltip: 'Back', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
                 const Expanded(child: Text('Categories', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
-                IconButton(tooltip: 'Add category', onPressed: () => push(context, CategoryForm(_kind)), icon: const Icon(Icons.add_rounded)),
+                if (list.length > 1)
+                IconButton(
+                  tooltip: 'Reorder categories',
+                  onPressed: () => reorderSheet(context, (store) => [for (final c in store.categoriesOf(_kind)) (c.name, c.name)], (store, from, to) => store.moveCategory(_kind, from, to)),
+                  icon: const Icon(Icons.swap_vert_rounded),
+                ),
+              IconButton(tooltip: 'Add category', onPressed: () => push(context, CategoryForm(_kind)), icon: const Icon(Icons.add_rounded)),
               ]),
             ),
             Padding(
