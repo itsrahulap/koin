@@ -64,13 +64,16 @@ CardStatus cardStatus(Account card, Iterable<Txn> txns, DateTime today) {
   final billed = owed > 0 ? owed : 0;
   final marked = card.paidStatement != null && !card.paidStatement!.isBefore(statement);
   final previous = dayInMonth(statement.year, statement.month - 1, card.statementDay);
-  final since = txns.where((t) => dateOnly(t.date).isAfter(previous) && !dateOnly(t.date).isAfter(dateOnly(today)));
-  final paidSincePrevious = since.where((t) => (t.kind == TxnKind.transfer && t.toAccountId == card.id) || (t.kind == TxnKind.income && t.accountId == card.id)).fold(0, (s, t) => s + t.amount);
+  final since = txns
+      .where((t) => !dateOnly(t.date).isBefore(previous) && !dateOnly(t.date).isAfter(dateOnly(today)))
+      .where((t) => (t.kind == TxnKind.transfer && t.toAccountId == card.id) || (t.kind == TxnKind.income && t.accountId == card.id));
+  final paidFromPrevious = since.fold(0, (s, t) => s + t.amount);
+  final paidSincePrevious = since.where((t) => dateOnly(t.date).isAfter(previous)).fold(0, (s, t) => s + t.amount);
   final used = txns.any((t) => (t.accountId == card.id || t.toAccountId == card.id) && !dateOnly(t.date).isAfter(previous));
   final carried = card.paidStatement != null && !card.paidStatement!.isBefore(previous)
       ? 0
       : card.dueFor == previous && card.dueAmount != null
-          ? card.dueAmount! - paidSincePrevious
+          ? card.dueAmount! - paidFromPrevious
           : used
               ? -balanceOf(card, txns, upTo: previous) - paidSincePrevious
               : 0;

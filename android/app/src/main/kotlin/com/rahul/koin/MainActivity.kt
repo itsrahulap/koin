@@ -77,6 +77,7 @@ class MainActivity : FlutterActivity() {
             draft.delete()
             result?.success(true)
         } catch (e: Exception) {
+            draft.delete()
             result?.error("write", e.message, null)
         }
     }

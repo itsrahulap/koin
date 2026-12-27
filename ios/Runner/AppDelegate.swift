@@ -4,6 +4,7 @@ import UIKit
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate {
   private var pending: FlutterResult?
+  private var draft: URL?
 
   override func application(
     _ application: UIApplication,
@@ -32,6 +33,7 @@ import UIKit
       return result(FlutterError(code: "write", message: error.localizedDescription, details: nil))
     }
     pending = result
+    draft = url
     let picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
     picker.delegate = self
     root.present(picker, animated: true)
@@ -48,5 +50,7 @@ import UIKit
   private func finish(_ saved: Bool) {
     pending?(saved)
     pending = nil
+    if let draft { try? FileManager.default.removeItem(at: draft) }
+    draft = nil
   }
 }

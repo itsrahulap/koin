@@ -432,7 +432,8 @@ class Store extends ChangeNotifier {
 
   Future<void> payBill(Bill b, {DateTime? on, int? amount}) => _atomically(() async {
     final date = on ?? DateTime.now();
-    await saveTxn(Txn(id: 'bill|${b.id}|${b.due.toIso8601String().substring(0, 10)}', kind: TxnKind.expense, amount: amount ?? b.amount, date: date, accountId: b.accountId, category: expenseCategories.any((c) => c.name == 'Bills') ? 'Bills' : 'Other', note: b.name));
+    final key = 'bill|${b.id}|${b.due.toIso8601String().substring(0, 10)}';
+    await saveTxn(Txn(id: _txns.containsKey(key) ? newId() : key, kind: TxnKind.expense, amount: amount ?? b.amount, date: date, accountId: b.accountId, category: expenseCategories.any((c) => c.name == 'Bills') ? 'Bills' : 'Other', note: b.name));
     await saveBill(b.everyMonths == 0 ? _billAt(b, b.due, paidOn: date) : _billAt(b, nextDue(b)));
   });
 
