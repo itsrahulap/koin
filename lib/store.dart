@@ -9,6 +9,14 @@ import 'import_kosh.dart';
 import 'ledger.dart';
 import 'models.dart';
 
+class BackupPlan {
+  BackupPlan(this.accounts, this.txns, this.expense, this.income, this.missing);
+  final List<Account> accounts;
+  final List<Txn> txns;
+  final List<Category> expense, income;
+  final List<String> missing;
+}
+
 String _entry((String, String) e) => '${e.$1}/${e.$2}';
 
 class Store extends ChangeNotifier {
@@ -578,6 +586,71 @@ class Store extends ChangeNotifier {
         'widgetBudgets': widgetBudgets,
         'budgetOrder': budgetOrder,
       });
+
+  (List<Category>, List<String>) _gaps(String kind, List<Category> mine, List<Category> file) {
+    final out = [...mine], notes = <String>[];
+    for (final c in file) {
+      final i = out.indexWhere((m) => m.name.toLowerCase() == c.name.toLowerCase());
+      if (i < 0) {
+        out.add(c);
+        notes.add('$kind category: ${c.name}');
+        continue;
+      }
+      final add = [for (final x in c.subs) if (!out[i].subs.any((m) => m.toLowerCase() == x.toLowerCase())) x];
+      if (add.isEmpty) continue;
+      out[i] = out[i].copyWith(subs: [...out[i].subs, ...add], styles: {...c.styles, ...out[i].styles});
+      notes.addAll([for (final x in add) '$kind sub-category: ${out[i].name} / $x']);
+    }
+    return (out, notes);
+  }
+
+  Account? _named(String name) => _accounts.values.where((a) => a.name.toLowerCase() == name.toLowerCase()).firstOrNull;
+
+  BackupPlan planBackup(String source) {
+    try {
+      final j = jsonDecode(source) as Map<String, Object?>;
+      if (j['format'] != 'hisab-backup' || j['version'] != 1) throw const FormatException('This backup is from a different app or version');
+      List<T> read<T>(Object? list, T Function(Map<String, Object?>) parse) => [for (final e in list as List) parse(e as Map<String, Object?>)];
+      final accounts = read(j['accounts'], Account.fromJson);
+      final categories = j['categories'] as Map<String, Object?>;
+      final expense = read(categories['expense'], Category.fromJson), income = read(categories['income'], Category.fromJson);
+      final missing = [
+        for (final a in accounts) if (_named(a.name) == null) '${a.type == AccountType.card ? 'Card' : 'Account'}: ${a.label}',
+        ..._gaps('Expense', expenseCategories, expense).$2,
+        ..._gaps('Income', incomeCategories, income).$2,
+      ];
+      return BackupPlan(accounts, read(j['txns'], Txn.fromJson), expense, income, missing);
+    } on FormatException {
+      rethrow;
+    } catch (_) {
+      throw const FormatException('This backup is damaged');
+    }
+  }
+
+  Future<int> mergeBackup(BackupPlan plan) async {
+    var added = 0;
+    await _atomically(() async {
+      final ids = <String, String>{};
+      for (final a in plan.accounts) {
+        final mine = _named(a.name);
+        if (mine != null) {
+          ids[a.id] = mine.id;
+          continue;
+        }
+        final id = ids[a.id] = _accounts.containsKey(a.id) ? newId() : a.id;
+        await saveAccount(Account.fromJson({...a.toJson(), 'id': id}));
+      }
+      expenseCategories = _gaps('Expense', expenseCategories, plan.expense).$1;
+      incomeCategories = _gaps('Income', incomeCategories, plan.income).$1;
+      await _saveCategories();
+      added = await importAll(const [], [
+        for (final t in plan.txns)
+          if (ids[t.accountId] case final from?)
+            Txn(id: t.id, kind: t.kind, amount: t.amount, date: t.date, accountId: from, toAccountId: ids[t.toAccountId], category: t.category, sub: t.sub, note: t.note, salary: t.salary),
+      ]);
+    });
+    return added;
+  }
 
   Future<int> importBackup(String source) async {
     final List<Account> accounts;

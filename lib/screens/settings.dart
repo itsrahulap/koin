@@ -25,11 +25,14 @@ Future<void> importFile(BuildContext context) async {
     var skipped = 0;
     if (text.trimLeft().startsWith('{')) {
       final kosh = RegExp(r'"format"\s*:\s*"wallet-backup"').hasMatch(text);
-      if (!kosh && store.txns.isNotEmpty && !(context.mounted && await confirm(context, 'Everything in this backup overwrites what you have now. Entries added since it was made are kept.', 'Restore'))) return;
       if (kosh) {
         final data = readKosh(text);
         skipped = data.skipped;
         added = await store.importKosh(data);
+      } else if (store.txns.isNotEmpty) {
+        final plan = store.planBackup(text);
+        if (plan.missing.isNotEmpty && !(context.mounted && await confirm(context, 'These are in the file but missing here:\n\n${plan.missing.join('\n')}\n\nCreate them and import?', 'Create & import'))) return;
+        added = await store.mergeBackup(plan);
       } else {
         added = await store.importBackup(text);
       }
