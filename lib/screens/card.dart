@@ -7,12 +7,7 @@ import 'accounts.dart';
 import 'add.dart';
 import 'home.dart';
 
-void payCard(BuildContext context, Account card, CardStatus status) {
-  final banks = [...group(context.store, AccountType.bank), ...group(context.store, AccountType.cash)];
-  if (banks.isEmpty) return toast(context, 'Add a bank or cash first');
-  final owed = status.billed > 0 ? status.billed : status.outstanding;
-  addEntry(context, kind: TxnKind.transfer, from: banks.first.id, to: card.id, amount: owed > 0 ? owed : null);
-}
+Future<void> payCard(BuildContext context, Account card, CardStatus status) => guard(context, () => context.store.saveAccount(card.paid(status.statementDate)));
 
 Future<void> editDue(BuildContext context, Account card, CardStatus status) async {
   var value = status.billed > 0 ? plain(status.billed) : '';
@@ -159,7 +154,7 @@ class _CardStackScreenState extends State<CardStackScreen> {
         DueCheck(card, status),
         const SizedBox(height: 22),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          action(Icons.account_balance_wallet_rounded, 'Pay now', () => payCard(context, card, status), main: true),
+          action(Icons.account_balance_wallet_rounded, 'Mark paid', () => payCard(context, card, status), main: true),
           action(Icons.add_rounded, 'Add spend', () => addEntry(context, from: card.id)),
         ]),
       ],
@@ -223,7 +218,7 @@ class CardScreen extends StatelessWidget {
         const SizedBox(height: 12),
         Row(spacing: 10, children: [
           half(s.a, due ? '${status.dueDate.isBefore(today) ? 'Overdue since' : 'Pay by'} ${shortDate(status.dueDate)}' : 'Nothing due', status.billed,
-              FilledButton(style: FilledButton.styleFrom(backgroundColor: s.btn, foregroundColor: s.onBtn), onPressed: () => payCard(context, card, status), child: const Text('Pay'))),
+              FilledButton(style: FilledButton.styleFrom(backgroundColor: s.btn, foregroundColor: s.onBtn), onPressed: () => payCard(context, card, status), child: const Text('Mark paid'))),
           half(s.d, 'Next bill ${shortDate(next)}', status.unbilled > 0 ? status.unbilled : 0, const Text('Still adding up', style: TextStyle(fontSize: 12))),
         ]),
         const Heading('Where it went'),
